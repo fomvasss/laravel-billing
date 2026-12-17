@@ -25,6 +25,18 @@ Billing::charge($payment, new ChargeOptions(saveCard: true));
 
 The newly saved card becomes the default for that billable and gateway; the previous default is demoted. A re-delivered webhook for an old card doesn't steal the default back. `PaymentMethodAttached` fires once per new row.
 
+## Choosing the default card
+
+A customer with several saved cards picks the one renewals charge:
+
+```php
+$method->makeDefault();
+```
+
+Scoped like `is_default` everywhere — the same billable and gateway; cards on other gateways and of other billables keep their default. Demote and promote run in one transaction, so two concurrent calls never leave two defaults or none. No event is dispatched.
+
+A card for a specific purpose (say, the one an auto top-up charges) doesn't need to be the default: keep its id on your side and pass that `PaymentMethod` to `chargeWithMethod()`.
+
 ## Charging a saved card
 
 ```php

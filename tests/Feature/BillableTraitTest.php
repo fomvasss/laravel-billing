@@ -48,6 +48,25 @@ class BillableTraitTest extends TestCase
         $this->assertNull($user->defaultPaymentMethodFor('liqpay'));
     }
 
+    public function test_make_default_switches_the_default_within_the_billable_and_gateway_only(): void
+    {
+        $user = TestUser::create(['name' => 'Buyer']);
+        $other = TestUser::create(['name' => 'Someone else']);
+
+        $current = $this->method($user, ['gateway' => 'monobank']);
+        $chosen = $this->method($user, ['gateway' => 'monobank', 'is_default' => false]);
+        $stripe = $this->method($user, ['gateway' => 'stripe']);
+        $othersCard = $this->method($other, ['gateway' => 'monobank']);
+
+        $this->assertTrue($chosen->makeDefault()->is_default);
+
+        $this->assertTrue($user->defaultPaymentMethodFor('monobank')->is($chosen));
+        $this->assertFalse($current->refresh()->is_default);
+        $this->assertTrue($stripe->refresh()->is_default);
+        $this->assertTrue($othersCard->refresh()->is_default);
+        $this->assertSame(1, $user->paymentMethods()->where('gateway', 'monobank')->where('is_default', true)->count());
+    }
+
     public function test_active_subscription_matches_is_active_semantics_and_filters_by_plan_code(): void
     {
         $user = TestUser::create(['name' => 'Buyer']);

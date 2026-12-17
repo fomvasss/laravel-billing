@@ -73,7 +73,7 @@ Table `billing_prices`. Casts: `interval`/`quota_interval` → `Interval`, `pric
 
 ## PaymentMethod
 
-Table `billing_payment_methods`: `gateway`, `type` (`card`), `brand`, `last4`, `expires_at`, `is_default`, `external_customer_id`, `external_id` (the token), billable morph, `tenant_id`. `billable()` — `MorphTo`.
+Table `billing_payment_methods`: `gateway`, `type` (`card`), `brand`, `last4`, `expires_at`, `is_default`, `external_customer_id`, `external_id` (the token), billable morph, `tenant_id`. `billable()` — `MorphTo`. `makeDefault()` — makes it the default for its billable and gateway, demoting the previous one; see [Saved cards](../usage/saved-cards.md#choosing-the-default-card).
 
 ## Invoice
 

@@ -20,7 +20,7 @@ Bind in a service provider's `register()`; the defaults are in `Fomvasss\Billing
 | `CredentialResolverContract` | `resolve(string $gateway, ?string $tenantId): array` | `DefaultCredentialResolver` — `config("billing.gateways.{$gateway}")` | Per-tenant / database credentials |
 | `RenewalChargeOptionsContract` | `resolve(Subscription $subscription, Payment $payment): ChargeOptions` | `DefaultRenewalChargeOptions` — empty, or one basket line with `renewal.receipt_items` | Options of scheduled renewals |
 | `ReissueChargeOptionsContract` | `resolve(Payment $payment): ChargeOptions` | `DefaultReissueChargeOptions` — empty | Options of pay-link re-issues |
-| `CurrencyConverterContract` | `convert(Money $amount, string $toCurrency, ?DateTimeInterface $at = null): Money` | not bound | Currency conversion step of `resolveChargeAmount()` |
+| `CurrencyConverterContract` | `convert(Money $amount, string $toCurrency, ?DateTimeInterface $at = null): Money` | not bound | Currency conversion step of `resolveChargeAmount()` and `resolveAmount()` |
 | `InvoiceSellerContract` | `seller(?string $gateway, ?string $tenantId): BillingDetails` | `DefaultInvoiceSeller` — gateway `seller` block, else `invoices.seller` | Document issuer |
 | `InvoiceItemsContract` | `items(Payment $payment): array` | `DefaultInvoiceItems` — the payable's `receiptItems()` | Document lines |
 | `InvoiceTemplateResolver` | `view(Invoice $invoice): string` | `DefaultInvoiceTemplateResolver` — `$invoice->template` or `billing::invoices.{type}` | Template per document |

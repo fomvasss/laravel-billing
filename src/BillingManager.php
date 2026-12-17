@@ -577,9 +577,9 @@ class BillingManager
      * The 4-step order from "Валюти" in the plan: (1) $price's own currency already accepted by
      * $gateway → as-is; (2) a sibling Price of the same Plan+gateway in an accepted currency →
      * that one instead; (3) CurrencyConverterContract bound → convert; (4) none of the above →
-     * BillingException::unsupportedCurrency(). Only resolves the CURRENCY/per-unit rate — scaling
-     * by qty (licensed) or current_usage (metered) is the caller's job (Price::amountForSubscription()),
-     * done on top of whatever Money this returns.
+     * BillingException::unsupportedCurrency(). Steps 3 and 4 are resolveAmount(). Only resolves
+     * the CURRENCY/per-unit rate — scaling by qty (licensed) or current_usage (metered) is the
+     * caller's job (Price::amountForSubscription()), done on top of whatever Money this returns.
      */
     public function resolveChargeAmount(Price $price, string $gateway): ResolvedAmount
     {
@@ -611,22 +611,40 @@ class BillingManager
             return new ResolvedAmount(new Money($sibling->amount, $sibling->currency));
         }
 
-        if (app()->bound(CurrencyConverterContract::class)) {
-            $toCurrency = $supported[0] ?? throw BillingException::unsupportedCurrency($price->currency, $gateway);
+        return $this->resolveAmount(new Money($price->amount, $price->currency), $gateway);
+    }
 
-            $original = new Money($price->amount, $price->currency);
-            $converted = app(CurrencyConverterContract::class)->convert($original, $toCurrency);
+    /**
+     * The money for an arbitrary amount on a gateway — steps 1, 3 and 4 of resolveChargeAmount(),
+     * for a sum that has no Price behind it (a balance top-up of any size, an order total): as-is
+     * when the gateway accepts the currency, else converted by the bound CurrencyConverterContract
+     * to the gateway's first supported currency, else BillingException. Unlike resolveChargeAmount()
+     * the amount here is the whole sum, so convertedFromAmount is the whole original sum too —
+     * exactly what goes into payments.converted_from_amount.
+     */
+    public function resolveAmount(Money $amount, string $gateway): ResolvedAmount
+    {
+        $supported = $this->supportedCurrencies($gateway);
+
+        if (in_array($amount->currency, $supported, true)) {
+            return new ResolvedAmount($amount);
+        }
+
+        if (app()->bound(CurrencyConverterContract::class)) {
+            $toCurrency = $supported[0] ?? throw BillingException::unsupportedCurrency($amount->currency, $gateway);
+
+            $converted = app(CurrencyConverterContract::class)->convert($amount, $toCurrency);
 
             return new ResolvedAmount(
                 money: $converted,
-                convertedFromCurrency: $price->currency,
-                exchangeRate: $original->amount > 0 ? $converted->amount / $original->amount : null,
+                convertedFromCurrency: $amount->currency,
+                exchangeRate: $amount->amount > 0 ? $converted->amount / $amount->amount : null,
                 exchangeRateAt: now(),
-                convertedFromAmount: $original->amount,
+                convertedFromAmount: $amount->amount,
             );
         }
 
-        throw BillingException::unsupportedCurrency($price->currency, $gateway);
+        throw BillingException::unsupportedCurrency($amount->currency, $gateway);
     }
 
     /**

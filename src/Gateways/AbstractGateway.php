@@ -355,16 +355,7 @@ abstract class AbstractGateway implements PaymentGatewayContract
                 return $method;
             }
 
-            PaymentMethod::query()
-                ->where('billable_type', $billableType)
-                ->where('billable_id', $billableId)
-                ->where('gateway', $this->gatewayName)
-                ->whereKeyNot($method->getKey())
-                ->update(['is_default' => false]);
-
-            $method->forceFill(['is_default' => true])->save();
-
-            return $method;
+            return $method->makeDefault();
         });
     }
 }

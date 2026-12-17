@@ -123,6 +123,42 @@ class CurrencyResolutionTest extends TestCase
         app(BillingManager::class)->resolveChargeAmount($price, 'fake');
     }
 
+    public function test_resolve_amount_keeps_an_accepted_currency_as_is(): void
+    {
+        $resolved = app(BillingManager::class)->resolveAmount(new Money(1550, 'USD'), 'fake');
+
+        $this->assertEquals(new Money(1550, 'USD'), $resolved->money);
+        $this->assertNull($resolved->convertedFromCurrency);
+        $this->assertNull($resolved->convertedFromAmount);
+    }
+
+    public function test_resolve_amount_converts_the_whole_sum_without_a_price(): void
+    {
+        config()->set('billing.gateways.fake.currencies', ['UAH']);
+        $this->app->bind(CurrencyConverterContract::class, fn () => new class implements CurrencyConverterContract {
+            public function convert(Money $amount, string $toCurrency, ?\DateTimeInterface $at = null): Money
+            {
+                return new Money((int) round($amount->amount * 41.5), $toCurrency);
+            }
+        });
+
+        // A top-up of an arbitrary size — no Price row anywhere.
+        $resolved = app(BillingManager::class)->resolveAmount(new Money(1550, 'USD'), 'fake');
+
+        $this->assertEquals(new Money(64325, 'UAH'), $resolved->money);
+        $this->assertSame('USD', $resolved->convertedFromCurrency);
+        $this->assertSame(1550, $resolved->convertedFromAmount);
+        $this->assertEqualsWithDelta(41.5, $resolved->exchangeRate, 0.0001);
+        $this->assertNotNull($resolved->exchangeRateAt);
+    }
+
+    public function test_resolve_amount_throws_without_an_accepted_currency_or_a_converter(): void
+    {
+        $this->expectException(BillingException::class);
+
+        app(BillingManager::class)->resolveAmount(new Money(100, 'GBP'), 'fake');
+    }
+
     private function plan(): Plan
     {
         return Plan::create(['code' => 'pro', 'name' => 'Pro']);

@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.17.0] - 2026-12-17
+
+### Added
+- `Billing::resolveAmount(Money $amount, string $gateway)` — the gateway's money for a sum with no `Price` behind it (a balance top-up of any size, an order total): as-is when the gateway accepts the currency, else converted by the bound `CurrencyConverterContract`, else `BillingException`. `convertedFromAmount` is the whole original sum, ready for `payments.converted_from_amount`. `resolveChargeAmount()` now delegates its conversion step to it
+- `PaymentMethod::makeDefault()` — lets a customer pick which saved card renewals charge; demotes the previous default of the same billable and gateway in one transaction. Saving a new card uses it too
+
 ## [0.16.0] - 2026-11-11
 
 ### Added

@@ -112,6 +112,27 @@ $this->app->bind(CurrencyConverterContract::class, MyCurrencyConverter::class);
 
 An adapter over [`fomvasss/laravel-currency`](https://github.com/fomvasss/laravel-currency) is the intended implementation; it is not a dependency.
 
+## An amount without a price
+
+A sum that no `Price` row stands behind — a balance top-up of any size, an order total — goes through `Billing::resolveAmount(Money $amount, string $gateway): ResolvedAmount`: steps 1, 3 and 4 above without the sibling lookup. The gateway's currency → as-is; otherwise the bound `CurrencyConverterContract` converts to the gateway's first supported currency; otherwise `BillingException`.
+
+Here the amount is the whole sum, so `convertedFromAmount` is the whole original sum — ready for `payments.converted_from_amount`:
+
+```php
+$resolved = Billing::resolveAmount(new Money(1500, 'USD'), 'monobank'); // $15.00 top-up
+
+$payment = $organization->payments()->create([
+    'gateway' => 'monobank',
+    'amount' => $resolved->money->amount,
+    'currency' => $resolved->money->currency,
+    'converted_from_currency' => $resolved->convertedFromCurrency,
+    'converted_from_amount' => $resolved->convertedFromAmount,
+    'exchange_rate' => $resolved->exchangeRate,
+    'exchange_rate_at' => $resolved->exchangeRateAt,
+    // payable ...
+]);
+```
+
 ## Price in USD, charge in UAH
 
 A `Payment` lives in **one currency — the one money moves in**. Convert before creating the row and record the facts next to it:

@@ -12,6 +12,7 @@
 | `refund(Payment $payment, ?Money $amount = null)` | `Payment` (the refund row) | Full remainder by default. See [Refunds](../usage/refunds.md) |
 | `voidPayment(Payment $payment)` | `Payment` | Withdraws an unpaid charge: the gateway invalidates the checkout, the row becomes `canceled` + `voided_at`. See [Voiding](../usage/payments.md#voiding-an-unpaid-payment) |
 | `resolveChargeAmount(Price $price, string $gateway)` | `ResolvedAmount` | Per-unit money for a price on a gateway. See [Currency resolution](../usage/money.md#currency-resolution) |
+| `resolveAmount(Money $amount, string $gateway)` | `ResolvedAmount` | The same for an arbitrary sum with no price behind it: as-is or converted. See [An amount without a price](../usage/money.md#an-amount-without-a-price) |
 
 ## Gateways
 

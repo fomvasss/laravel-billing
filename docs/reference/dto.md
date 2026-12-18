@@ -6,7 +6,7 @@ Namespace `Fomvasss\Billing\DTO`, all `final readonly`.
 
 ### ChargeOptions
 
-`receiptItems` (array), `customerEmail`, `customerIp`, `locale`, `description`, `saveCard` (bool), `successUrl`, `failUrl`, `webhookUrlParams` (array), `returnParams` (array), `initiation` (`?PaymentInitiation`), `raw` (array). `withReceiptItems(array)` returns a copy. Meaning of each — [Payments → ChargeOptions](../usage/payments.md#chargeoptions).
+`receiptItems` (array), `customerEmail`, `customerPhone`, `customerIp`, `locale`, `description`, `saveCard` (bool), `successUrl`, `failUrl`, `webhookUrlParams` (array), `returnParams` (array), `initiation` (`?PaymentInitiation`), `raw` (array). `withReceiptItems(array)` returns a copy. Meaning of each — [Payments → ChargeOptions](../usage/payments.md#chargeoptions).
 
 ### PaymentResult
 

@@ -145,6 +145,31 @@ class WayForPayTokenizationTest extends TestCase
         Http::assertSent(fn ($request) => $request['productName'] === ['Widget'] && $request['productCount'] === [1]);
     }
 
+    public function test_charging_a_payment_method_sends_the_client_email_and_phone(): void
+    {
+        Http::fake([
+            'https://api.wayforpay.com/api' => Http::response(['orderReference' => 'x', 'transactionStatus' => 'Approved']),
+        ]);
+
+        $user = $this->makeUser();
+        $payment = $this->pendingPayment($user);
+        $method = PaymentMethod::create([
+            'gateway' => 'wayforpay',
+            'external_customer_id' => 'cust_1',
+            'external_id' => 'rec_tok_1',
+            'is_default' => true,
+            'billable_type' => TestUser::class,
+            'billable_id' => $user->id,
+        ]);
+
+        Billing::driver('wayforpay')->chargePaymentMethod($payment, $method, new \Fomvasss\Billing\DTO\ChargeOptions(
+            customerEmail: 'buyer@example.test',
+            customerPhone: '380501234567',
+        ));
+
+        Http::assertSent(fn ($request) => $request['clientEmail'] === 'buyer@example.test' && $request['clientPhone'] === '380501234567');
+    }
+
     public function test_detaching_a_payment_method_deletes_it_locally_without_any_http_call(): void
     {
         Event::fake([PaymentMethodDetached::class]);

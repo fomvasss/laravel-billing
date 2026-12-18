@@ -58,6 +58,7 @@ Billing::chargeWithMethod($payment, $method, new ChargeOptions(customerIp: $user
 - `initiation` defaults to `automatic`.
 - Receipt items auto-fill from a `HasReceiptItems` payable, as with `charge()`.
 - Pass `customerIp`: LiqPay documents it as required for a `paytoken` charge, Hutko sends it as `client_ip`. Both fall back to `127.0.0.1`.
+- Pass `customerEmail` (and `customerPhone` for WayForPay) here too, not only at checkout — a renewal's fiscal receipt is mailed to it like a checkout's.
 
 | Gateway | Off-session call |
 |---|---|

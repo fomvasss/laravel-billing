@@ -88,6 +88,19 @@ class StripeTokenizationTest extends TestCase
         $this->assertFalse($old->fresh()->is_default);
     }
 
+    public function test_charging_a_payment_method_sets_the_receipt_email(): void
+    {
+        Http::fake([
+            'https://api.stripe.com/v1/payment_intents' => Http::response(['id' => 'pi_124', 'status' => 'succeeded']),
+        ]);
+
+        [$payment, $method] = $this->paymentAndMethod();
+
+        Billing::driver('stripe')->chargePaymentMethod($payment, $method, new \Fomvasss\Billing\DTO\ChargeOptions(customerEmail: 'buyer@example.test'));
+
+        Http::assertSent(fn ($request) => $request['receipt_email'] === 'buyer@example.test');
+    }
+
     public function test_charging_a_payment_method_creates_an_off_session_payment_intent(): void
     {
         Http::fake([

@@ -174,6 +174,28 @@ class MonobankTokenizationTest extends TestCase
             && $request['merchantPaymInfo']['basketOrder'][0]['code'] === 'WID-1');
     }
 
+    public function test_charging_a_payment_method_sends_the_receipt_email(): void
+    {
+        Http::fake([
+            'https://api.monobank.ua/api/merchant/wallet/payment' => Http::response(['invoiceId' => 'inv_4', 'status' => 'processing']),
+        ]);
+
+        $user = TestUser::create(['name' => 'Buyer']);
+        $payment = $this->pendingMonobankPayment($user);
+        $method = PaymentMethod::create([
+            'gateway' => 'monobank',
+            'external_customer_id' => 'wallet_1',
+            'external_id' => 'card_tok_1',
+            'is_default' => true,
+            'billable_type' => TestUser::class,
+            'billable_id' => $user->id,
+        ]);
+
+        Billing::driver('monobank')->chargePaymentMethod($payment, $method, new \Fomvasss\Billing\DTO\ChargeOptions(customerEmail: 'buyer@example.test'));
+
+        Http::assertSent(fn ($request) => $request['merchantPaymInfo']['customerEmails'] === ['buyer@example.test']);
+    }
+
     /** The picture next to the line on Monobank's payment page — and none at all when not given. */
     public function test_a_basket_line_carries_its_icon_only_when_set(): void
     {

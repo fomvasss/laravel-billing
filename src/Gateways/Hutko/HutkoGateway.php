@@ -287,6 +287,8 @@ class HutkoGateway extends AbstractGateway implements RefundsPayments, Tokenizes
             'amount' => $payment->amount,
             'currency' => $payment->currency,
             'rectoken' => $method->external_id,
+            // A documented /api/recurring field (unlike an arbitrary raw key it doesn't break the signature)
+            'sender_email' => $options->customerEmail,
             'server_callback_url' => $this->webhookUrl($options),
             'client_ip' => $options->customerIp ?? '127.0.0.1',
             // Same key/shape as charge()'s checkout/url request. /api/recurring's own field list

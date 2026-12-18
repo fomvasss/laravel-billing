@@ -11,7 +11,14 @@ final readonly class ChargeOptions
     public function __construct(
         /** Fiscal basket — filled from Payable::receiptItems() when it implements HasReceiptItems. */
         public array $receiptItems = [],
+        /**
+         * Where the gateway sends its receipt (a fiscal one, with the PRRO linked) — Monobank
+         * `customerEmails`, WayForPay `clientEmail`, Hutko `sender_email`, Stripe `customer_email` /
+         * `receipt_email`; both checkout and saved-card charges. Drivers without such a field ignore it.
+         */
         public ?string $customerEmail = null,
+        /** WayForPay `clientPhone` (checkout and saved-card charges). Drivers without such a field ignore it. */
+        public ?string $customerPhone = null,
         /**
          * The customer's IP. Required by LiqPay for an off-session `paytoken` charge and used by
          * Hutko as `client_ip`; there's no live request behind a scheduled renewal, so pass the

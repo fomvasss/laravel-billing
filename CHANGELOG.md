@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.20.0] - 2026-12-18
+
+### Added
+- `ChargeOptions::$customerPhone` — WayForPay `clientPhone`, checkout and saved-card charges
+
+### Changed
+- `customerEmail` now reaches saved-card charges too, so their receipts get mailed: Monobank `merchantPaymInfo.customerEmails` on `wallet/payment`, WayForPay `clientEmail` on `CHARGE`, Hutko `sender_email` on `/api/recurring`, Stripe `receipt_email` on the PaymentIntent
+
 ## [0.19.0] - 2026-12-18
 
 ### Added

@@ -257,6 +257,8 @@ class MonobankGateway extends AbstractGateway implements RefundsPayments, VoidsP
             'initiationKind' => 'merchant',
             'merchantPaymInfo' => array_filter([
                 'reference' => (string) $payment->id,
+                // Same MerchantPaymInfoItem as invoice/create: the fiscal receipt goes here too
+                'customerEmails' => $options->customerEmail ? [$options->customerEmail] : null,
                 'basketOrder' => $this->basketOrder($options->receiptItems),
             ]),
             'webHookUrl' => $this->webhookUrl($options),

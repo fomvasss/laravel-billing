@@ -790,6 +790,8 @@ class StripeGateway extends AbstractGateway implements RefundsPayments, VoidsPay
             'off_session' => 'true', // asForm() turns PHP true into "1", which Stripe's form encoding rejects ("Invalid boolean: 1") — live-found
             'confirm' => 'true',
             'metadata' => ['payment_id' => (string) $payment->id],
+            // Stripe mails its receipt here in live mode, whatever the account's email settings
+            'receipt_email' => $options->customerEmail,
         ]));
 
         $data = $response->json();

@@ -95,7 +95,8 @@ It returns a `PaymentResult` (`url` or `form`, `expiresAt`, `externalId`, `raw`)
 | Argument | Type | Meaning |
 |---|---|---|
 | `receiptItems` | `array` | Fiscal basket, `[['name', 'qty', 'unitAmount', 'sku'?], ...]`. Auto-filled from a `HasReceiptItems` payable when empty. Must add up to the amount — see [Fiscal receipt items](fiscal-receipts.md) |
-| `customerEmail` | `?string` | Monobank `customerEmails`, WayForPay `clientEmail`, Hutko `sender_email`, Stripe `customer_email` |
+| `customerEmail` | `?string` | Where the gateway sends its receipt (a fiscal one when the gateway's PRRO is linked). Checkout and saved-card charges: Monobank `customerEmails`, WayForPay `clientEmail`, Hutko `sender_email`, Stripe `customer_email` (checkout) / `receipt_email` (saved card). LiqPay ignores it |
+| `customerPhone` | `?string` | WayForPay `clientPhone`, checkout and saved-card charges. Other gateways take no phone and ignore it |
 | `customerIp` | `?string` | Off-session charges: LiqPay `ip`, Hutko `client_ip`. Both fall back to `127.0.0.1`. Also counted by the [checkout rate limit](#checkout-rate-limit) |
 | `locale` | `?string` | LiqPay `language` (narrowed to `uk`/`en`), Hutko `lang`, Stripe `locale`, Paddle checkout locale |
 | `description` | `?string` | Checkout description. Fallback is `Payment #{id}` where the gateway needs one |

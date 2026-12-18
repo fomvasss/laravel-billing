@@ -79,6 +79,7 @@ class WayForPayGateway extends AbstractGateway implements ChecksPaymentStatus, T
             'productCount' => $products['count'],
             'productPrice' => $products['price'],
             'clientEmail' => $options->customerEmail,
+            'clientPhone' => $options->customerPhone,
             'returnUrl' => $this->successUrl($payment, $options),
             'serviceUrl' => $this->webhookUrl($options),
             // Explicit checkout TTL (seconds; docs allow 60..1728000) — so payment_url_expires_at
@@ -270,6 +271,9 @@ class WayForPayGateway extends AbstractGateway implements ChecksPaymentStatus, T
             'productCount' => $products['count'],
             'productPrice' => $products['price'],
             'recToken' => $method->external_id,
+            // Not part of the signature, so optional for us; WayForPay's own list marks them required
+            'clientEmail' => $options->customerEmail,
+            'clientPhone' => $options->customerPhone,
             'serviceUrl' => $this->webhookUrl($options),
             'apiVersion' => 1,
         ], static fn ($value) => $value !== null && $value !== '');

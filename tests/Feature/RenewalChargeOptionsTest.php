@@ -95,6 +95,23 @@ class RenewalChargeOptionsTest extends TestCase
         Http::assertSent(fn ($request) => $request['merchantPaymInfo']['basketOrder'][0]['code'] === 'pro-month');
     }
 
+    /** A picture of the plan on the gateway's page, same as receipt_name/receipt_sku — from the price. */
+    public function test_the_price_can_carry_a_basket_icon(): void
+    {
+        config()->set('billing.renewal.receipt_items', true);
+
+        Http::fake([
+            'https://api.monobank.ua/api/merchant/wallet/payment' => Http::response(['invoiceId' => 'inv_1']),
+        ]);
+
+        $subscription = $this->makeDueSubscription('monobank');
+        $subscription->price->update(['meta' => ['receipt_icon' => 'https://shop.test/pro.png']]);
+
+        $this->artisan('billing:process-recurring-charges')->assertExitCode(0);
+
+        Http::assertSent(fn ($request) => $request['merchantPaymInfo']['basketOrder'][0]['icon'] === 'https://shop.test/pro.png');
+    }
+
     /** No code configured — the line goes out without one, not with an empty string. */
     public function test_the_basket_line_omits_the_code_when_the_price_has_none(): void
     {

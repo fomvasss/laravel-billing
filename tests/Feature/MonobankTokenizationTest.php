@@ -174,6 +174,24 @@ class MonobankTokenizationTest extends TestCase
             && $request['merchantPaymInfo']['basketOrder'][0]['code'] === 'WID-1');
     }
 
+    /** The picture next to the line on Monobank's payment page — and none at all when not given. */
+    public function test_a_basket_line_carries_its_icon_only_when_set(): void
+    {
+        Http::fake([
+            'https://api.monobank.ua/api/merchant/invoice/create' => Http::response(['invoiceId' => 'inv_4', 'pageUrl' => 'https://pay.mbnk.biz/inv_4']),
+        ]);
+
+        $payment = $this->pendingMonobankPayment(TestUser::create(['name' => 'Buyer']));
+
+        Billing::charge($payment, new \Fomvasss\Billing\DTO\ChargeOptions(receiptItems: [
+            ['name' => 'Widget', 'qty' => 1, 'unitAmount' => 6000, 'icon' => 'https://shop.test/widget.png'],
+            ['name' => 'Delivery', 'qty' => 1, 'unitAmount' => 4000],
+        ]));
+
+        Http::assertSent(fn ($request) => $request['merchantPaymInfo']['basketOrder'][0]['icon'] === 'https://shop.test/widget.png'
+            && ! array_key_exists('icon', $request['merchantPaymInfo']['basketOrder'][1]));
+    }
+
     public function test_detaching_a_payment_method_sends_the_card_token_as_a_query_parameter(): void
     {
         Event::fake([PaymentMethodDetached::class]);

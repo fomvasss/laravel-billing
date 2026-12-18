@@ -110,6 +110,21 @@ class PaddleGatewayTest extends TestCase
             && $request['items'][1]['price']['product']['name'] === 'Seat');
     }
 
+    public function test_a_line_icon_becomes_the_product_image(): void
+    {
+        $payment = $this->pendingPayment();
+
+        Http::fake(['https://sandbox-api.paddle.com/transactions' => Http::response(['data' => ['id' => 'txn_1', 'checkout' => ['url' => 'https://example.test/pay?_ptxn=txn_1']]])]);
+
+        Billing::charge($payment, new \Fomvasss\Billing\DTO\ChargeOptions(receiptItems: [
+            ['name' => 'Plan', 'qty' => 1, 'unitAmount' => 8000, 'icon' => 'https://shop.test/plan.png'],
+            ['name' => 'Seat', 'qty' => 2, 'unitAmount' => 1000],
+        ]));
+
+        Http::assertSent(fn ($request) => $request['items'][0]['price']['product']['image_url'] === 'https://shop.test/plan.png'
+            && ! array_key_exists('image_url', $request['items'][1]['price']['product']));
+    }
+
     public function test_a_reissue_cancels_the_previous_transaction_so_it_cannot_be_paid_next_to_the_new_one(): void
     {
         $payment = $this->pendingPayment(['external_id' => 'txn_old', 'status' => 'canceled']);

@@ -186,6 +186,24 @@ class StripeTokenizationTest extends TestCase
         Event::assertDispatched(PaymentMethodDetached::class);
     }
 
+    public function test_a_line_icon_becomes_the_checkout_product_image(): void
+    {
+        Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/x']),
+        ]);
+
+        [$payment] = $this->paymentAndMethod();
+
+        Billing::charge($payment, new ChargeOptions(receiptItems: [
+            ['name' => 'Widget', 'qty' => 1, 'unitAmount' => $payment->amount - 100, 'icon' => 'https://shop.test/widget.png'],
+            ['name' => 'Delivery', 'qty' => 1, 'unitAmount' => 100],
+        ]));
+
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/checkout/sessions')
+            && $request['line_items'][0]['price_data']['product_data']['images'] === ['https://shop.test/widget.png']
+            && ! array_key_exists('images', $request['line_items'][1]['price_data']['product_data']));
+    }
+
     /** @return array{0: Payment, 1: PaymentMethod} */
     public function test_save_card_charge_uses_a_customer_and_setup_future_usage(): void
     {

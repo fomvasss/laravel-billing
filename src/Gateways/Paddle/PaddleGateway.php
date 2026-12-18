@@ -822,8 +822,8 @@ class PaddleGateway extends AbstractGateway implements RefundsPayments, VoidsPay
     protected function items(Payment $payment, ChargeOptions $options): array
     {
         $lines = $options->receiptItems !== []
-            ? array_map(fn (array $item) => [$item['name'], (int) $item['unitAmount'], (int) $item['qty']], $options->receiptItems)
-            : [[$options->description ?? "Payment #{$payment->id}", $payment->amount, 1]];
+            ? array_map(fn (array $item) => [$item['name'], (int) $item['unitAmount'], (int) $item['qty'], $item['icon'] ?? null], $options->receiptItems)
+            : [[$options->description ?? "Payment #{$payment->id}", $payment->amount, 1, null]];
 
         return array_map(fn (array $line) => [
             'quantity' => $line[2],
@@ -838,10 +838,11 @@ class PaddleGateway extends AbstractGateway implements RefundsPayments, VoidsPay
                     'amount' => (string) $line[1],
                     'currency_code' => $payment->currency,
                 ],
-                'product' => [
+                'product' => array_filter([
                     'name' => Str::limit($line[0], 197),
                     'tax_category' => $this->credentials['tax_category'] ?? 'standard',
-                ],
+                    'image_url' => $line[3],
+                ]),
             ],
         ], $lines);
     }

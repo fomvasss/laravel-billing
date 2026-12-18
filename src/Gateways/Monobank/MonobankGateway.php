@@ -447,6 +447,7 @@ class MonobankGateway extends AbstractGateway implements RefundsPayments, VoidsP
             'qty' => $item['qty'],
             'sum' => $item['unitAmount'],
             'code' => $item['sku'] ?? null,
+            'icon' => $item['icon'] ?? null,
         ]), $receiptItems);
     }
 }

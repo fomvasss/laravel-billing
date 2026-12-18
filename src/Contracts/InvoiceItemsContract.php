@@ -14,6 +14,6 @@ use Fomvasss\Billing\Models\Payment;
  */
 interface InvoiceItemsContract
 {
-    /** @return array<int, array{name: string, qty: int|float, unitAmount: int, sku?: string}> */
+    /** @return array<int, array{name: string, qty: int|float, unitAmount: int, sku?: string, icon?: string}> */
     public function items(Payment $payment): array;
 }

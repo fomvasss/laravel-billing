@@ -991,7 +991,10 @@ class StripeGateway extends AbstractGateway implements RefundsPayments, VoidsPay
             'price_data' => [
                 'currency' => strtolower($payment->currency),
                 'unit_amount' => $item['unitAmount'],
-                'product_data' => ['name' => $item['name']],
+                'product_data' => array_filter([
+                    'name' => $item['name'],
+                    'images' => isset($item['icon']) ? [$item['icon']] : null,
+                ]),
             ],
         ], $options->receiptItems);
     }

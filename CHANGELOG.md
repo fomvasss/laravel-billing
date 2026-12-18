@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.18.0] - 2026-12-18
+
+### Added
+- `icon` on a receipt line — a public `https` URL of the line's picture on the gateway's payment page: Monobank `basketOrder[].icon`, Stripe Checkout `product_data.images`, Paddle `product.image_url`. WayForPay, LiqPay and Hutko have no such field and ignore it. Renewals read it from `prices.meta['receipt_icon']`, next to `receipt_name` and `receipt_sku`
+
 ## [0.17.0] - 2026-12-17
 
 ### Added

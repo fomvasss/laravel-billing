@@ -45,7 +45,7 @@ $price = $plan->prices()->create([
 | `unit_label` | `null` | Yours — e.g. `minute`, `seat` |
 | `external_price_id` | `null` | Yours — the package never reads it |
 | `is_active` | `true` | Yours — hide retired prices from new signups; existing subscriptions keep renewing on it |
-| `meta` | `null` | Yours; the package reads only `meta.receipt_name` and `meta.receipt_sku` for [renewal receipts](fiscal-receipts.md#renewals) |
+| `meta` | `null` | Yours; the package reads only `meta.receipt_name`, `meta.receipt_sku` and `meta.receipt_icon` for [renewal receipts](fiscal-receipts.md#renewals) |
 
 For the per-price overrides `null` means "the global config", `[]` (for lists) means "none for this price".
 

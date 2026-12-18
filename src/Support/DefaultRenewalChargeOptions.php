@@ -39,6 +39,9 @@ class DefaultRenewalChargeOptions implements RenewalChargeOptionsContract
             // the price for the same reason as the name above: without it, adding one string to a
             // receipt would mean replacing this whole resolver through RenewalChargeOptionsContract.
             'sku' => $price->meta['receipt_sku'] ?? null,
+            // A picture of the line on the gateway's checkout (Monobank's basketOrder.icon) — a
+            // public https URL, read from the price for the same reason as the name and sku.
+            'icon' => $price->meta['receipt_icon'] ?? null,
         ], static fn ($value) => $value !== null)]);
     }
 }

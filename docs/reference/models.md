@@ -11,6 +11,8 @@ Table `billing_payments`, soft deletes. `paid_at` is stamped when `status` becom
 | `payable()`, `billable()` | `MorphTo` | |
 | `parentPayment()` | `BelongsTo` | The charge a refund row belongs to |
 | `refunds()` | `HasMany` | Child refund rows |
+| `paymentMethod()` | `BelongsTo` | The saved card the charge went through |
+| `promoteCard()` | `void` | With `default_card = last_payment`: makes a paid payment's card the default unless a later paid payment went through a card. The package calls it itself |
 | `isPaid()`, `isPending()`, `isFailed()` | `bool` | Status checks |
 | `isRefund()` | `bool` | `type` is `refund` |
 | `isManual()`, `isAutomatic()` | `bool` | `initiation`; both false when null |
@@ -73,7 +75,7 @@ Table `billing_prices`. Casts: `interval`/`quota_interval` → `Interval`, `pric
 
 ## PaymentMethod
 
-Table `billing_payment_methods`: `gateway`, `type` (`card`), `brand`, `last4`, `expires_at`, `is_default`, `external_customer_id`, `external_id` (the token), billable morph, `tenant_id`. `billable()` — `MorphTo`. `makeDefault()` — makes it the default for its billable and gateway, demoting the previous one; see [Saved cards](../usage/saved-cards.md#choosing-the-default-card).
+Table `billing_payment_methods`: `gateway`, `type` (`card`), `brand`, `last4`, `expires_at`, `is_default`, `external_customer_id`, `external_id` (the token), billable morph, `tenant_id`. `billable()` — `MorphTo`. `makeDefault()` — makes it the default for its billable and gateway, demoting the previous one; see [Saved cards](../usage/saved-cards.md#choosing-the-default-card). `PaymentMethod::inChargeOrder($billableType, $billableId, $gateway)` — the non-expired cards, default first, then the newest.
 
 ## Invoice
 

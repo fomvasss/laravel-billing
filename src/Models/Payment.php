@@ -80,6 +80,46 @@ class Payment extends Model
         return $this->belongsTo(self::class, 'parent_payment_id');
     }
 
+    /** The saved card this charge went through — null when unknown or not a card. Deleted cards stay null-resolving. */
+    public function paymentMethod(): BelongsTo
+    {
+        return $this->belongsTo(PaymentMethod::class);
+    }
+
+    /**
+     * billing.default_card = last_payment: a paid charge makes its card the default, unless a
+     * later paid charge of the same billable and gateway went through a card too — a re-delivered
+     * webhook of an older payment must not move the default back. Called when the payment is paid
+     * and when its card gets linked (a checkout webhook may save the card after or before the
+     * status flips, depending on the driver).
+     */
+    public function promoteCard(): void
+    {
+        if (config('billing.default_card') !== 'last_payment' || ! $this->isPaid() || $this->payment_method_id === null) {
+            return;
+        }
+
+        $method = $this->paymentMethod;
+
+        if ($method === null || $method->is_default) {
+            return;
+        }
+
+        $newer = static::query()
+            ->where('billable_type', $this->billable_type)
+            ->where('billable_id', $this->billable_id)
+            ->where('gateway', $this->gateway)
+            ->where('status', PaymentStatus::Paid)
+            ->whereNotNull('payment_method_id')
+            ->whereKeyNot($this->getKey())
+            ->where('paid_at', '>', $this->paid_at ?? now())
+            ->exists();
+
+        if (! $newer) {
+            $method->makeDefault();
+        }
+    }
+
     /** Refunds/chargebacks against this charge — child rows with type=refund. */
     public function refunds(): HasMany
     {

@@ -27,9 +27,10 @@ Group `billing-migrations-core`.
 | `payable_type`, `payable_id` | string, string(64) | |
 | `billable_type`, `billable_id` | string, string(64) | |
 | `parent_payment_id` | uuid, nullable | Refund → charge (indexed, no FK) |
+| `payment_method_id` | uuid, nullable | The saved card the charge went through (indexed, no FK) |
 | timestamps, `deleted_at` | | Soft deletes |
 
-Indexes: `(tenant_id, status)`, `(status, created_at)`, `(gateway, external_id)`, payable, billable, `parent_payment_id`.
+Indexes: `(tenant_id, status)`, `(status, created_at)`, `(gateway, external_id)`, payable, billable, `parent_payment_id`, `payment_method_id`.
 
 ## billing_webhook_calls
 

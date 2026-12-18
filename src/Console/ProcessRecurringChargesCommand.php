@@ -201,12 +201,7 @@ class ProcessRecurringChargesCommand extends Command
             return null;
         }
 
-        $method = ! $tokenizes ? null : PaymentMethod::query()
-            ->where('billable_type', $subscription->billable_type)
-            ->where('billable_id', $subscription->billable_id)
-            ->where('gateway', $subscription->gateway)
-            ->where('is_default', true)
-            ->first();
+        $method = ! $tokenizes ? null : $this->cardFor($subscription);
 
         // An expired card is a decline the bank hasn't been asked about yet — same dunning
         // treatment, without the round trip (and without the gateway logging a failure).
@@ -243,5 +238,27 @@ class ProcessRecurringChargesCommand extends Command
         ]);
 
         return [$payment, $method, $subscription];
+    }
+
+    /**
+     * The default card — or, with billing.renewal.card_fallback, the card this attempt is due:
+     * recurring_attempts counts this episode's failed tries (0 on the first), so each retry moves
+     * on to the next card of PaymentMethod::inChargeOrder(), wrapping around. A card that expires
+     * mid-episode drops out of the list rather than costing an attempt.
+     */
+    protected function cardFor(Subscription $subscription): ?PaymentMethod
+    {
+        if (! config('billing.renewal.card_fallback', false)) {
+            return PaymentMethod::query()
+                ->where('billable_type', $subscription->billable_type)
+                ->where('billable_id', $subscription->billable_id)
+                ->where('gateway', $subscription->gateway)
+                ->where('is_default', true)
+                ->first();
+        }
+
+        $cards = PaymentMethod::inChargeOrder($subscription->billable_type, (string) $subscription->billable_id, $subscription->gateway);
+
+        return $cards->isEmpty() ? null : $cards[(int) $subscription->recurring_attempts % $cards->count()];
     }
 }

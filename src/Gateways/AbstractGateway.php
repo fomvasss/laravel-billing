@@ -301,6 +301,21 @@ abstract class AbstractGateway implements PaymentGatewayContract
     }
 
     /**
+     * Records on the payment which saved card a checkout went through (saved anew or recognized),
+     * unless chargeWithMethod() already did. Under billing.default_card = last_payment an already
+     * paid payment promotes the card right here — PaymentSucceeded may have fired before the
+     * driver got to the card.
+     */
+    protected function linkPaymentMethod(Payment $payment, PaymentMethod $method): void
+    {
+        if ($payment->payment_method_id === null) {
+            $payment->forceFill(['payment_method_id' => $method->getKey()])->save();
+        }
+
+        $payment->promoteCard();
+    }
+
+    /**
      * Shared by every TokenizesPaymentMethod driver — demotes the previous default PaymentMethod
      * for this billable+gateway, then upserts by (gateway, external_customer_id, external_id).
      * Does NOT dispatch PaymentMethodAttached — callers need different dispatch timing (a direct

@@ -26,6 +26,8 @@
 | `trial_ending_notices` | — | `['3 days']` | When `TrialWillEnd` fires before `trial_ends_at`. Per-price override `prices.trial_ending_notices` |
 | `period_ending_notices` | — | `[]` | When `SubscriptionPeriodEnding` fires before `current_period_ends_at`. Empty = off. Per-price override `prices.period_ending_notices` |
 | `renewal.receipt_items` | `BILLING_RENEWAL_RECEIPT_ITEMS` | `false` | Give every scheduled renewal a one-line fiscal basket, see [Fiscal receipt items](usage/fiscal-receipts.md#renewals) |
+| `renewal.card_fallback` | `BILLING_RENEWAL_CARD_FALLBACK` | `false` | Retries of a failed renewal go through the other saved cards: attempt *n* charges the *n*-th card of `PaymentMethod::inChargeOrder()`, wrapping around. Off = every attempt charges the default card. See [Renewals](usage/renewals.md#card-fallback) |
+| `default_card` | `BILLING_DEFAULT_CARD` | `new_card` | Which card becomes the default: `new_card` — a newly saved one; `last_payment` — the card of the latest successful payment. See [Saved cards](usage/saved-cards.md#choosing-the-default-card) |
 
 Interval entries (`retry_intervals`, `trial_ending_notices`, `period_ending_notices`) are a CarbonInterval string (`'3 days'`, `'15 minutes'`) or an int meaning minutes. An unparsable, zero or negative entry throws. A per-price override of `null` means "use the global list", `[]` means "none for this price".
 

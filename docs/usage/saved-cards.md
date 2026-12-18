@@ -25,6 +25,8 @@ Billing::charge($payment, new ChargeOptions(saveCard: true));
 
 The newly saved card becomes the default for that billable and gateway; the previous default is demoted. A re-delivered webhook for an old card doesn't steal the default back. `PaymentMethodAttached` fires once per new row.
 
+The payment remembers the card in `payment_method_id` — the one saved or recognized at checkout, or the one `chargeWithMethod()` charged. A deleted card leaves the id behind (no FK), `paymentMethod` then resolves to null.
+
 ## Choosing the default card
 
 A customer with several saved cards picks the one renewals charge:
@@ -35,9 +37,15 @@ $method->makeDefault();
 
 Scoped like `is_default` everywhere — the same billable and gateway; cards on other gateways and of other billables keep their default. Demote and promote run in one transaction, so two concurrent calls never leave two defaults or none. No event is dispatched.
 
+### The card of the last payment
+
+With `billing.default_card = last_payment` the default follows the customer: every successful payment makes its card the default — a card paid with again at checkout, or a spare one charged with `chargeWithMethod()`, not only a brand-new card. A webhook of an older payment arriving late doesn't move the default back: the card is promoted only when no later paid payment of the same billable and gateway went through a card. `makeDefault()` still works and holds until the next payment.
+
 A card for a specific purpose (say, the one an auto top-up charges) doesn't need to be the default: keep its id on your side and pass that `PaymentMethod` to `chargeWithMethod()`.
 
 ## Charging a saved card
+
+`PaymentMethod::inChargeOrder($billableType, $billableId, $gateway)` lists the cards an off-session charge can try, in order: the default first, then the newest; expired ones left out. Renewals walk it with [`renewal.card_fallback`](renewals.md#card-fallback); your own retries (an auto top-up) can do the same.
 
 ```php
 $method = $organization->defaultPaymentMethodFor('monobank');

@@ -428,6 +428,8 @@ class MonobankGateway extends AbstractGateway implements RefundsPayments, VoidsP
             $payload['paymentInfo']['paymentSystem'] ?? null,
         );
 
+        $this->linkPaymentMethod($payment, $method);
+
         // Direct dispatch runs BEFORE ProcessWebhookJob's dedup claim, so a re-delivered callback
         // would fire it again — wasRecentlyCreated is the dedup here: only a token not yet
         // persisted counts as "attached".

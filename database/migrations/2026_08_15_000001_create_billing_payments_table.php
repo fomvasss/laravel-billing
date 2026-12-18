@@ -59,6 +59,9 @@ return new class extends Migration
             $table->string('billable_id', 64);
             // No hard FK constraint (self-reference during Schema::create) — indexed only.
             $table->uuid('parent_payment_id')->nullable();
+            // The saved card this charge went through — chargeWithMethod(), or the card a checkout
+            // saved/recognized. Null: not a card, or not known. No FK: a deleted card keeps history.
+            $table->uuid('payment_method_id')->nullable();
 
             $table->index(['tenant_id', 'status']);
             // billing:reconcile-pending-payments' own lookup — pending rows older than the cutoff.
@@ -67,6 +70,7 @@ return new class extends Migration
             $table->index(['payable_type', 'payable_id']);
             $table->index(['billable_type', 'billable_id']);
             $table->index('parent_payment_id');
+            $table->index('payment_method_id');
         });
     }
 

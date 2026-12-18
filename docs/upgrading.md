@@ -5,6 +5,19 @@ The package is pre-1.0: the API and schema may change between minor versions. Th
 > [!WARNING]
 > New columns are added to the package's **existing** migration files, and `vendor:publish` skips a migration that is already published. An installed app doesn't get them by re-publishing — compare the published files with `vendor/fomvasss/laravel-billing/database/migrations` and write your own migration for the difference. The columns each release added are listed below.
 
+## 0.19
+
+- New column `billing_payments.payment_method_id` (nullable uuid, indexed) — the card a charge went through. Without it `chargeWithMethod()` and card-saving webhooks fail, so add it before deploying.
+
+  ```php
+  Schema::table('billing_payments', function (Blueprint $table) {
+      $table->uuid('payment_method_id')->nullable()->after('parent_payment_id');
+      $table->index('payment_method_id');
+  });
+  ```
+
+- New options `default_card` and `renewal.card_fallback`; both default to the old behaviour. A published `config/billing.php` doesn't need them.
+
 ## 0.16
 
 - New column `billing_payments.converted_from_amount` (nullable unsigned bigint). Without it payments and documents behave as before, only the conversion line is not printed. Set it yourself where you create converted payments (`$resolved->convertedFromAmount`, multiplied by the quantity); renewals fill it.

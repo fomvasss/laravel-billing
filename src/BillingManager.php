@@ -313,6 +313,10 @@ class BillingManager
         $this->assertReceiptItemsMatchAmount($payment, $options);
         $options = $this->withTenantHint($payment, $options);
 
+        // Before the call: a gateway answering synchronously fires PaymentSucceeded from inside it,
+        // and billing.default_card = last_payment reads the card off the row right there.
+        $payment->forceFill(['payment_method_id' => $method->getKey()])->save();
+
         $result = $driver->chargePaymentMethod($payment, $method, $options);
 
         $payment->fill([

@@ -532,6 +532,8 @@ class HutkoGateway extends AbstractGateway implements RefundsPayments, Tokenizes
             $payload['card_type'] ?? null,
         );
 
+        $this->linkPaymentMethod($payment, $method);
+
         // Direct dispatch runs BEFORE ProcessWebhookJob's dedup claim — wasRecentlyCreated keeps a
         // re-delivered callback from firing PaymentMethodAttached again (same as LiqPay/WayForPay).
         if ($method->wasRecentlyCreated) {

@@ -164,7 +164,35 @@ return [
 
     'renewal' => [
         'receipt_items' => env('BILLING_RENEWAL_RECEIPT_ITEMS', false),
+
+        // A failed renewal's retries go through the billable's other saved cards instead of
+        // hammering the default one: attempt N charges the N-th card of
+        // PaymentMethod::inChargeOrder() (the default first, then the newest), wrapping around.
+        // Expired cards are skipped. Attempts and their pacing stay max_recurring_attempts /
+        // retry_intervals — this only picks the card. Off: every attempt charges the default.
+        'card_fallback' => env('BILLING_RENEWAL_CARD_FALLBACK', false),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Default card
+    |--------------------------------------------------------------------------
+    |
+    | Which saved card becomes the default — the one renewals charge.
+    |
+    | 'new_card'     — a newly saved card (a checkout that tokenized a card the
+    |                  billable didn't have yet). Paying with a card already on
+    |                  file leaves the default alone.
+    | 'last_payment' — the card of the latest successful payment, whichever it
+    |                  was: a new one, one recognized at checkout or one charged
+    |                  with chargeWithMethod(). A late re-delivered webhook of an
+    |                  older payment doesn't move it back.
+    |
+    | Either way PaymentMethod::makeDefault() sets it explicitly.
+    |
+    */
+
+    'default_card' => env('BILLING_DEFAULT_CARD', 'new_card'),
 
     /*
     |--------------------------------------------------------------------------

@@ -34,7 +34,7 @@ Per run, the command:
    - a renewal `Payment` of this subscription still `pending` → skip (no double charge until it resolves);
    - the amount is resolved — the price's currency or a sibling price, or a conversion ([Money and currencies](money.md#currency-resolution)) — and scaled by the pricing type;
    - **amount zero** (metered with no usage, zero seats) → the period advances without a gateway call;
-   - **no default card** for this billable and gateway, or it has expired → treated as a declined renewal (dunning), no gateway call;
+   - **no default card** for this billable and gateway, or it has expired → treated as a declined renewal (dunning), no gateway call. With `renewal.card_fallback` the card is the one this attempt is due (below), and "no card" means none that hasn't expired;
    - otherwise a pending `Payment` (payable = the subscription) is created and charged with `chargeWithMethod()`, with options from `RenewalChargeOptionsContract` ([Fiscal receipt items](fiscal-receipts.md#renewals)).
 4. If the charge **can't even be initiated** (timeout, gateway 5xx, a resolver exception) the payment is written off as `failed` and `PaymentFailed` fires — dunning starts. A pending row left behind would block the subscription's renewals for good. If the bank did debit after all, its webhook flips the row to `paid` before the next retry.
 
@@ -143,3 +143,10 @@ The payment reactivates the subscription and the new card becomes the default. R
 ## Short-cycle billing
 
 `minute` and `hour` intervals work out of the box — the renewal runs within a minute of the period end. Rethink the dunning defaults though: a 6 h / 24 h / 48 h ladder and a 3-day grace make no sense for an hourly rental (`'retry_intervals' => ['5 minutes']`, `BILLING_MAX_RECURRING_ATTEMPTS=1` to end the rental on the first failure). See [Use cases → Short-cycle billing](../guides/use-cases.md#3-short-cycle-billing-hourly-parking--scooter-rental).
+
+## Card fallback
+
+By default every attempt — the renewal and each retry — charges the default card. With `billing.renewal.card_fallback = true` the retries go through the billable's other saved cards: attempt *n* (`recurring_attempts`, 0 for the first) charges the *n*-th card of `PaymentMethod::inChargeOrder()` — the default first, then the newest — wrapping around when the cards run out. Expired cards are skipped. The number of attempts and their pacing stay `max_recurring_attempts` and `retry_intervals`.
+
+Combined with `default_card = last_payment`, a retry that succeeds on a spare card makes it the default for the next period.
+

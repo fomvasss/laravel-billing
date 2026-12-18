@@ -453,6 +453,8 @@ class WayForPayGateway extends AbstractGateway implements ChecksPaymentStatus, T
             $payload['cardType'] ?? null,
         );
 
+        $this->linkPaymentMethod($payment, $method);
+
         // Direct dispatch runs BEFORE ProcessWebhookJob's dedup claim — wasRecentlyCreated keeps a
         // re-delivered callback from firing PaymentMethodAttached again (same as LiqPay/Hutko).
         if ($method->wasRecentlyCreated) {

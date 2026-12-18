@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.19.0] - 2026-12-18
+
+### Added
+- `billing_payments.payment_method_id` — the saved card a charge went through: set by `chargeWithMethod()` and by every driver's card-saving webhook. `Payment::paymentMethod()`
+- `billing.default_card` — `new_card` (as before) or `last_payment`: the card of the latest successful payment becomes the default; a late webhook of an older payment doesn't move it back
+- `billing.renewal.card_fallback` — a failed renewal's retries go through the other saved cards (default first, then the newest, wrapping around), off by default
+- `PaymentMethod::inChargeOrder()` — a billable's non-expired cards in that order
+
 ## [0.18.0] - 2026-12-18
 
 ### Added

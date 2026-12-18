@@ -263,6 +263,8 @@ class BillingServiceProvider extends ServiceProvider
     protected function registerListeners(): void
     {
         Event::listen(PaymentSucceeded::class, [HandleSubscriptionPaymentOutcome::class, 'handlePaymentSucceeded']);
+        // billing.default_card = last_payment — a no-op under the default 'new_card'.
+        Event::listen(PaymentSucceeded::class, fn (PaymentSucceeded $event) => $event->payment->promoteCard());
         Event::listen(PaymentFailed::class, [HandleSubscriptionPaymentOutcome::class, 'handlePaymentFailed']);
         Event::listen(PaymentCanceled::class, [HandleSubscriptionPaymentOutcome::class, 'handlePaymentCanceled']);
     }

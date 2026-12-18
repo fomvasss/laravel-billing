@@ -1039,6 +1039,8 @@ class StripeGateway extends AbstractGateway implements RefundsPayments, VoidsPay
                 : null,
         );
 
+        $this->linkPaymentMethod($payment, $method);
+
         // Direct dispatch runs BEFORE ProcessWebhookJob's dedup claim — wasRecentlyCreated keeps a
         // re-delivered event from firing PaymentMethodAttached again (same as the UA drivers).
         if ($method->wasRecentlyCreated) {

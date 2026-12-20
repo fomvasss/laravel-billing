@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.22.0] - 2026-12-20
+
+### Added
+- `Subscription::undoCancellation()` and `SubscriptionCancellationUndone` — withdraw a cancellation at period end before `cancels_at`: the subscription renews as before, nothing is charged. Not for provider-managed rows (`NotSupportedException`)
+
 ## [0.21.0] - 2026-12-20
 
 ### Added

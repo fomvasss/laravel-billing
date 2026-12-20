@@ -6,6 +6,7 @@ namespace Fomvasss\Billing\Tests\Feature;
 
 use Fomvasss\Billing\Enums\SubscriptionStatus;
 use Fomvasss\Billing\Events\SubscriptionCancellationScheduled;
+use Fomvasss\Billing\Events\SubscriptionCancellationUndone;
 use Fomvasss\Billing\Events\SubscriptionCancelled;
 use Fomvasss\Billing\Models\Payment;
 use Fomvasss\Billing\Models\Plan;
@@ -61,6 +62,27 @@ class ModelHelpersTest extends TestCase
 
         Event::assertDispatchedTimes(SubscriptionCancellationScheduled::class, 1);
         Event::assertNotDispatched(SubscriptionCancelled::class);
+    }
+
+    public function test_a_scheduled_cancellation_can_be_undone_until_cancels_at(): void
+    {
+        Event::fake([SubscriptionCancellationUndone::class, SubscriptionCancelled::class]);
+        $subscription = $this->subscription(['status' => SubscriptionStatus::Active, 'current_period_ends_at' => now()->addWeek()]);
+        $subscription->cancel();
+
+        $subscription->fresh()->undoCancellation();
+        $subscription->fresh()->undoCancellation();
+
+        $this->assertNull($subscription->fresh()->cancels_at);
+        $this->assertFalse($subscription->fresh()->isCancelling());
+        $this->assertTrue($subscription->fresh()->isActive());
+        Event::assertDispatchedTimes(SubscriptionCancellationUndone::class, 1);
+
+        $canceled = $this->subscription(['status' => SubscriptionStatus::Active, 'current_period_ends_at' => now()->addWeek()]);
+        $canceled->cancel(atPeriodEnd: false);
+        $canceled->fresh()->undoCancellation();
+        $this->assertTrue($canceled->fresh()->isCanceled(), 'завершену підписку не повернути');
+        Event::assertDispatchedTimes(SubscriptionCancellationUndone::class, 1);
     }
 
     public function test_an_immediate_cancellation_is_not_announced_as_scheduled(): void

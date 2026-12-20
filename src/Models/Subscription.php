@@ -13,6 +13,7 @@ use Fomvasss\Billing\Enums\PricingType;
 use Fomvasss\Billing\Enums\SubscriptionStatus;
 use Fomvasss\Billing\Events\SubscriptionAccessSuspended;
 use Fomvasss\Billing\Events\SubscriptionCancellationScheduled;
+use Fomvasss\Billing\Events\SubscriptionCancellationUndone;
 use Fomvasss\Billing\Events\SubscriptionCancelled;
 use Fomvasss\Billing\Events\SubscriptionCreated;
 use Fomvasss\Billing\Events\SubscriptionPaused;
@@ -216,6 +217,27 @@ class Subscription extends Model
         }
 
         $this->markCanceled(['cancels_at' => now()]);
+    }
+
+    /**
+     * Withdraws a cancellation at period end while the subscription still runs: clears cancels_at,
+     * so billing:process-recurring-charges renews it as before. Nothing is charged — the period is
+     * paid. A finalized (`canceled`) row can't come back: that is a new subscription. Provider-managed
+     * rows aren't supported — the provider holds the cancellation, clearing our row alone would lie.
+     */
+    public function undoCancellation(): void
+    {
+        if ($this->isProviderManaged()) {
+            throw new NotSupportedException('Undoing a cancellation is not supported for provider-managed subscriptions.');
+        }
+
+        if (! $this->isCancelling()) {
+            return;
+        }
+
+        $this->update(['cancels_at' => null]);
+
+        SubscriptionCancellationUndone::dispatch($this);
     }
 
     /**

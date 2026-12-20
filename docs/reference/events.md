@@ -24,6 +24,7 @@ Namespace `Fomvasss\Billing\Events`. All use `Dispatchable` and `SerializesModel
 | `SubscriptionRenewed` | `subscription`, `previousStatus` (`?SubscriptionStatus`) | A paid period granted — package renewal, first payment, provider snapshot |
 | `SubscriptionPaymentFailed` | `subscription` | Each failed renewal attempt still in dunning; a provider row entering `past_due` |
 | `SubscriptionAccessSuspended` | `subscription` | Once, entering `past_due` when `grace_access` is false |
+| `SubscriptionCancellationScheduled` | `subscription` | `cancel()` at period end (once, while `cancels_at` was empty); a provider snapshot newly setting `cancels_at` on a running row |
 | `SubscriptionCancelled` | `subscription` | Any path into `canceled` |
 | `SubscriptionPaused` / `SubscriptionResumed` | `subscription` | `pause()`/`resume()`, `expire-pauses`, provider snapshots |
 | `SubscriptionPeriodEnding` | `subscription`, `notice` (`string\|int`), `willRenew` (`bool`) | `billing:send-period-notices` |

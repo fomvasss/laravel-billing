@@ -9,6 +9,7 @@ use Fomvasss\Billing\Enums\SubscriptionStatus;
 use Fomvasss\Billing\Events\PaymentFailed;
 use Fomvasss\Billing\Events\PaymentSucceeded;
 use Fomvasss\Billing\Events\SubscriptionAccessSuspended;
+use Fomvasss\Billing\Events\SubscriptionCancellationScheduled;
 use Fomvasss\Billing\Events\SubscriptionCancelled;
 use Fomvasss\Billing\Events\SubscriptionCreated;
 use Fomvasss\Billing\Events\SubscriptionPaused;
@@ -216,15 +217,28 @@ class ProviderSubscriptionSyncTest extends TestCase
 
     public function test_cancel_at_period_end_is_forwarded_and_keeps_access_until_then(): void
     {
-        Event::fake([SubscriptionCancelled::class]);
+        Event::fake([SubscriptionCancelled::class, SubscriptionCancellationScheduled::class]);
         $subscription = $this->linked();
 
         $subscription->cancel();
+        $this->webhook(['event_id' => 'evt_1', 'provider_id' => 'sub_1', 'status' => 'active', 'cancels_at' => $subscription->fresh()->cancels_at->toIso8601String()]);
 
         $fresh = $subscription->fresh();
         $this->assertTrue($fresh->cancels_at->equalTo($fresh->current_period_ends_at));
         $this->assertTrue($fresh->isActive());
         Event::assertNotDispatched(SubscriptionCancelled::class);
+        Event::assertDispatchedTimes(SubscriptionCancellationScheduled::class, 1);
+    }
+
+    public function test_a_cancellation_scheduled_at_the_provider_is_announced(): void
+    {
+        Event::fake([SubscriptionCancellationScheduled::class]);
+        $this->linked();
+
+        $this->webhook(['event_id' => 'evt_1', 'provider_id' => 'sub_1', 'status' => 'active', 'cancels_at' => now()->addWeek()->toIso8601String()]);
+        $this->webhook(['event_id' => 'evt_2', 'provider_id' => 'sub_1', 'status' => 'canceled', 'cancels_at' => now()->toIso8601String()]);
+
+        Event::assertDispatchedTimes(SubscriptionCancellationScheduled::class, 1);
     }
 
     public function test_an_immediate_cancel_is_forwarded_and_announced_once_even_when_the_webhook_echoes_it(): void

@@ -12,6 +12,7 @@ use Fomvasss\Billing\Enums\Interval;
 use Fomvasss\Billing\Enums\PricingType;
 use Fomvasss\Billing\Enums\SubscriptionStatus;
 use Fomvasss\Billing\Events\SubscriptionAccessSuspended;
+use Fomvasss\Billing\Events\SubscriptionCancellationScheduled;
 use Fomvasss\Billing\Events\SubscriptionCancelled;
 use Fomvasss\Billing\Events\SubscriptionCreated;
 use Fomvasss\Billing\Events\SubscriptionPaused;
@@ -203,7 +204,13 @@ class Subscription extends Model
             ?? ($this->status === SubscriptionStatus::Trialing ? $this->trial_ends_at : null);
 
         if ($atPeriodEnd && $endsAt !== null) {
+            $scheduled = $this->cancels_at === null;
+
             $this->update(['cancels_at' => $endsAt]);
+
+            if ($scheduled) {
+                SubscriptionCancellationScheduled::dispatch($this);
+            }
 
             return;
         }
@@ -258,6 +265,7 @@ class Subscription extends Model
      * - the paid period moved forward on an active row → SubscriptionRenewed (previous status)
      * - first link to the provider (external_id was null) → SubscriptionCreated
      * - into canceled → SubscriptionCancelled
+     * - cancels_at newly set on a row still running → SubscriptionCancellationScheduled
      * - into past_due → SubscriptionPaymentFailed, plus SubscriptionAccessSuspended without grace access
      * - into paused / out of paused → SubscriptionPaused / SubscriptionResumed
      *
@@ -275,6 +283,7 @@ class Subscription extends Model
 
         $previousStatus = $this->status;
         $wasLinked = $this->isProviderManaged();
+        $wasScheduled = $this->cancels_at !== null;
         // The paid period only ever moves forward: an older invoice processed late (deliveries
         // aren't ordered, and a driver that re-fetches state can't tell) must not pull it back.
         $periodEnd = $snapshot->currentPeriodEndsAt !== null ? Carbon::instance($snapshot->currentPeriodEndsAt) : null;
@@ -310,6 +319,10 @@ class Subscription extends Model
 
         if ($renewed) {
             SubscriptionRenewed::dispatch($this, $previousStatus);
+        }
+
+        if (! $wasScheduled && $this->cancels_at !== null && $this->status !== SubscriptionStatus::Canceled) {
+            SubscriptionCancellationScheduled::dispatch($this);
         }
 
         if ($this->status !== $previousStatus) {

@@ -34,10 +34,14 @@ class MonobankFiscalReceiptsTest extends TestCase
         $this->assertTrue($receipts[0]->done);
         $this->assertSame('https://cabinet.tax.gov.ua/cashregs/check?id=1', $receipts[0]->url);
         $this->assertSame('checkbox', $receipts[0]->source);
+        $this->assertSame('https://check.checkbox.ua/chk_1', $receipts[0]->receiptUrl);
+        $this->assertSame('https://check.checkbox.ua/api/v1/receipts/chk_1/pdf', $receipts[0]->pdfUrl);
         $this->assertArrayNotHasKey('file', $receipts[0]->raw);
         $this->assertSame(FiscalReceipt::TYPE_RETURN, $receipts[1]->type);
         $this->assertFalse($receipts[1]->done);
         $this->assertNull($receipts[1]->url);
+        $this->assertNull($receipts[1]->receiptUrl, 'not from Checkbox — no Checkbox links');
+        $this->assertNull($receipts[1]->pdfUrl);
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'invoiceId=inv_1') && $request->header('X-Token') === ['test-token']);
     }

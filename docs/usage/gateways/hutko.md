@@ -42,6 +42,10 @@ Opt-in: without `saveCard` (`required_rectoken: Y`) the callback's `rectoken` is
 
 Not supported — `Billing::voidPayment()` on a payment with an open checkout throws `NotSupportedException`. Hutko has no call to withdraw an unpaid order: `reverse/order_id` answers `1000 General decline` for one in `created` (checked on the test merchant), the order stays payable and ends only when its `lifetime` (`link_ttl_minutes`) runs out.
 
+## Fiscal receipts
+
+With Hutko's programmable RRO, `Billing::fiscalReceipts($payment)` calls `POST /api/get_kkt_logs` — one receipt per fiscalized transaction of the order (the purchase, each reversal), `number` = `ORDERTAXNUM` — and `POST /kkt/ereceipt/check` for each one's PDF. The PDF is a presigned S3 link: `expiresAt` says until when, so store the payment, not the link. There is no tax authority link. An order Hutko has no fiscal record of (error 1065) comes back as an empty list. Checked live only on the test merchant, which has no PRRO. See [Getting the receipt back](../fiscal-receipts.md#getting-the-receipt-back).
+
 ## Health
 
 `status/order_id` of a nonexistent order: `error_code 1018` = credentials accepted; `1014` = invalid signature.

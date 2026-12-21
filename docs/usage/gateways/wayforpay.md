@@ -47,6 +47,10 @@ No API refunds — `Billing::refund()` throws `NotSupportedException`. Refund in
 
 Not supported — `Billing::voidPayment()` on a payment with an open checkout throws `NotSupportedException`. `REMOVE_INVOICE` works only for invoices from `CREATE_INVOICE` and answers `1127 Order Not Found` for the Purchase checkout the driver opens; `REFUND` on an unpaid order answers `1126 Illegal Order State` (both checked on the test merchant). The order stays payable until its `orderLifetime` (`link_ttl_minutes`) runs out.
 
+## Fiscal receipts
+
+With WayForPay's PRRO linked to the merchant, `Billing::fiscalReceipts($payment)` calls `CHECK_STATUS` with `apiVersion: 2` and reads `prroLink` / `prroNumber`: one receipt per order, `number` = `prroNumber`. Before a refund it is the sale; after one its `type` is `null` — WayForPay registers the return receipt itself, but the API keeps a single link per order. An order not fiscalized comes back as an empty list. Checked live only on the test merchant (the fields come back empty there): where `prroLink` points on a fiscalized order hasn't been seen yet. See [Getting the receipt back](../fiscal-receipts.md#getting-the-receipt-back).
+
 ## Health
 
 `CHECK_STATUS` of a nonexistent order: `reasonCode 1127` = credentials accepted; `1113` = invalid signature.

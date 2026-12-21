@@ -5,6 +5,10 @@ The package is pre-1.0: the API and schema may change between minor versions. Th
 > [!WARNING]
 > New columns are added to the package's **existing** migration files, and `vendor:publish` skips a migration that is already published. An installed app doesn't get them by re-publishing — compare the published files with `vendor/fomvasss/laravel-billing/database/migrations` and write your own migration for the difference. The columns each release added are listed below.
 
+## 0.24
+
+- `FiscalReceipt::$type` may be `null` (WayForPay after a refund). Code comparing it with `TYPE_SALE` / `TYPE_RETURN` keeps working; code passing it on as a `string` needs a fallback.
+
 ## 0.19
 
 - New column `billing_payments.payment_method_id` (nullable uuid, indexed) — the card a charge went through. Without it `chargeWithMethod()` and card-saving webhooks fail, so add it before deploying.

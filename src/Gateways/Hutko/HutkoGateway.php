@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Fomvasss\Billing\Gateways\Hutko;
 
 use Fomvasss\Billing\Contracts\Billable;
+use Fomvasss\Billing\Contracts\ProvidesFiscalReceipts;
 use Fomvasss\Billing\Contracts\RefundsPayments;
 use Fomvasss\Billing\Contracts\TokenizesPaymentMethod;
 use Fomvasss\Billing\DTO\ChargeOptions;
+use Fomvasss\Billing\DTO\FiscalReceipt;
 use Fomvasss\Billing\DTO\PaymentResult;
 use Fomvasss\Billing\DTO\WebhookResult;
 use Fomvasss\Billing\Enums\PaymentStatus;
@@ -53,9 +55,11 @@ use Fomvasss\Billing\Webhooks\BillingWebhookCall;
  * it whenever non-empty. No gateway-side token-revocation endpoint is documented —
  * detachPaymentMethod() is local-only, same reasoning as LiqPay/WayForPay.
  */
-class HutkoGateway extends AbstractGateway implements RefundsPayments, TokenizesPaymentMethod, \Fomvasss\Billing\Contracts\ChecksPaymentStatus, \Fomvasss\Billing\Contracts\ChecksGatewayHealth
+class HutkoGateway extends AbstractGateway implements RefundsPayments, TokenizesPaymentMethod, ProvidesFiscalReceipts, \Fomvasss\Billing\Contracts\ChecksPaymentStatus, \Fomvasss\Billing\Contracts\ChecksGatewayHealth
 {
     protected const BASE_URL = 'https://pay.hutko.org/api/';
+
+    protected const ERECEIPT_URL = 'https://pay.hutko.org/kkt/ereceipt/check';
 
     public function charge(Payment $payment, ChargeOptions $options = new ChargeOptions()): PaymentResult
     {
@@ -383,6 +387,96 @@ class HutkoGateway extends AbstractGateway implements RefundsPayments, Tokenizes
             externalId: $externalId ?? (string) $payment->id,
             raw: $data,
         );
+    }
+
+    /**
+     * Hutko's programmable RRO (docs.hutko.org/uk/docs/page/50): `POST /api/get_kkt_logs` lists
+     * the order's fiscalized transactions keyed by transaction id — `type`, and the register's
+     * `response` with `ORDERTAXNUM` — then `POST /kkt/ereceipt/check` per transaction gives the
+     * PDF as a presigned S3 `check_url` (its `Expires` → FiscalReceipt::$expiresAt). No link to
+     * the tax authority. A reversal is its own transaction on the same order (`tran_type: reverse`
+     * in /api/transaction_list, live-verified), so a refund row asks for its charge's order.
+     *
+     * Live-verified on the test merchant only, which has no PRRO: get_kkt_logs answers
+     * 1065 "Invalid transaction" there — read as "no receipts", like an order nothing was
+     * fiscalized for. NOT seen on a fiscalized order: the reversal's `type` value and ERRORCODE
+     * as "registered" are read off the docs. Recheck on the first merchant with a PRRO.
+     */
+    public function fiscalReceipts(Payment $payment): array
+    {
+        $orderId = (string) ($payment->isRefund() ? $payment->parent_payment_id : $payment->id);
+
+        if ($orderId === '') {
+            return [];
+        }
+
+        $fields = ['order_id' => $orderId, 'merchant_id' => $this->merchantId()];
+        $fields['signature'] = $this->sign($fields);
+
+        $response = Http::baseUrl(self::BASE_URL)
+            ->timeout(15)
+            ->retry(2, 200)
+            ->post('get_kkt_logs', ['request' => $fields])
+            ->throw()
+            ->json('response') ?? [];
+
+        if (($response['response_status'] ?? null) !== 'success') {
+            if ((int) ($response['error_code'] ?? 0) === 1065) {
+                return [];
+            }
+
+            throw new BillingException('Hutko: request to "get_kkt_logs" was not successful: ' . json_encode($response));
+        }
+
+        $receipts = [];
+
+        foreach (array_diff_key($response, ['response_status' => true]) as $transactionId => $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $register = is_array($entry['response'] ?? null) ? $entry['response'] : [];
+            $number = (string) ($register['ORDERTAXNUM'] ?? '');
+            $done = $number !== '' && (int) ($register['ERRORCODE'] ?? 0) === 0;
+            $pdfUrl = $done ? $this->receiptPdfUrl((string) $transactionId) : null;
+            parse_str((string) parse_url((string) $pdfUrl, PHP_URL_QUERY), $query);
+
+            $receipts[] = new FiscalReceipt(
+                id: (string) $transactionId,
+                type: match ($entry['type'] ?? null) {
+                    'purchase', 'capture' => FiscalReceipt::TYPE_SALE,
+                    'reverse', 'refund' => FiscalReceipt::TYPE_RETURN,
+                    default => null,
+                },
+                done: $done,
+                source: 'hutko',
+                raw: $entry,
+                number: $number !== '' ? $number : null,
+                pdfUrl: $pdfUrl,
+                expiresAt: isset($query['Expires']) && is_numeric($query['Expires'])
+                    ? new \DateTimeImmutable('@' . (int) $query['Expires'])
+                    : null,
+            );
+        }
+
+        return $receipts;
+    }
+
+    /** `check_url` of the transaction's receipt, or null when Hutko has none to give (an error response). */
+    protected function receiptPdfUrl(string $transactionId): ?string
+    {
+        $fields = ['transaction_id' => $transactionId, 'merchant_id' => $this->merchantId(), 'receipt_type' => 'receipt'];
+        $fields['signature'] = $this->sign($fields);
+
+        $data = Http::timeout(15)
+            ->retry(2, 200)
+            ->post(self::ERECEIPT_URL, ['request' => $fields])
+            ->throw()
+            ->json();
+
+        $url = $data['check_url'] ?? $data['response']['check_url'] ?? null;
+
+        return is_string($url) && $url !== '' ? $url : null;
     }
 
     /**

@@ -48,7 +48,7 @@ What a template gets as `$document` — see [Invoices → Customizing the templa
 
 ### FiscalReceipt
 
-`id`, `type` (`FiscalReceipt::TYPE_SALE` / `TYPE_RETURN`), `done` (bool — registered with the tax authority), `url` (`?string`, the receipt on the tax authority's site), `source` (`?string`, the register), `raw` (the gateway's entry). Returned by `Billing::fiscalReceipts()`.
+`id`, `type` (`FiscalReceipt::TYPE_SALE` / `TYPE_RETURN`, `null` when the gateway doesn't tell), `done` (bool — registered with the tax authority), `url` (`?string`, the receipt on the tax authority's site), `source` (`?string`, the register), `raw` (the gateway's entry), `number` (`?string`, fiscal number), `receiptUrl` (`?string`, the register provider's page), `pdfUrl` (`?string`), `expiresAt` (`?DateTimeImmutable`, when `pdfUrl` stops working). Returned by `Billing::fiscalReceipts()`.
 
 ### ResolvedAmount
 

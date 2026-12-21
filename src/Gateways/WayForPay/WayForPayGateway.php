@@ -6,8 +6,10 @@ namespace Fomvasss\Billing\Gateways\WayForPay;
 
 use Fomvasss\Billing\Contracts\Billable;
 use Fomvasss\Billing\Contracts\ChecksPaymentStatus;
+use Fomvasss\Billing\Contracts\ProvidesFiscalReceipts;
 use Fomvasss\Billing\Contracts\TokenizesPaymentMethod;
 use Fomvasss\Billing\DTO\ChargeOptions;
+use Fomvasss\Billing\DTO\FiscalReceipt;
 use Fomvasss\Billing\DTO\PaymentResult;
 use Fomvasss\Billing\DTO\WebhookResult;
 use Fomvasss\Billing\Enums\PaymentStatus;
@@ -50,7 +52,7 @@ use Fomvasss\Billing\Webhooks\BillingWebhookCall;
  * token-revocation endpoint is documented — detachPaymentMethod() is local-only, same reasoning as
  * LiqPay's.
  */
-class WayForPayGateway extends AbstractGateway implements ChecksPaymentStatus, TokenizesPaymentMethod, \Fomvasss\Billing\Contracts\ChecksGatewayHealth
+class WayForPayGateway extends AbstractGateway implements ChecksPaymentStatus, TokenizesPaymentMethod, ProvidesFiscalReceipts, \Fomvasss\Billing\Contracts\ChecksGatewayHealth
 {
     protected const CHECKOUT_URL = 'https://secure.wayforpay.com/pay';
 
@@ -347,6 +349,54 @@ class WayForPayGateway extends AbstractGateway implements ChecksPaymentStatus, T
             externalId: (string) $payment->id,
             raw: $data,
         );
+    }
+
+    /**
+     * CHECK_STATUS with apiVersion 2 — `prroLink` / `prroNumber` once WayForPay's own PRRO
+     * fiscalized the order (help.wayforpay.com/view/446189895; absent from the API wiki). One
+     * receipt per order, no id and no type: before a refund it can only be the sale; after one
+     * WayForPay registers a return receipt too, but whether `prroLink` then points at it is unknown.
+     * A refund row asks for its charge's order — WayForPay refunds on the same orderReference.
+     *
+     * Live-verified on the test merchant only: both keys come back on v2, as "" for an order not
+     * fiscalized. NOT seen on a fiscalized order — the link's format (tax authority or WayForPay's
+     * page) is unknown, hence the host check. Recheck on the first merchant with a PRRO.
+     */
+    public function fiscalReceipts(Payment $payment): array
+    {
+        $orderReference = (string) ($payment->isRefund() ? $payment->parent_payment_id : $payment->id);
+
+        if ($orderReference === '') {
+            return [];
+        }
+
+        $data = Http::timeout(15)->retry(2, 200)->post(self::API_URL, [
+            'transactionType' => 'CHECK_STATUS',
+            'merchantAccount' => $this->merchantAccount(),
+            'orderReference' => $orderReference,
+            'merchantSignature' => $this->sign([$this->merchantAccount(), $orderReference]),
+            'apiVersion' => 2,
+        ])->throw()->json();
+
+        $link = (string) ($data['prroLink'] ?? '');
+
+        if ($link === '') {
+            return [];
+        }
+
+        $number = (string) ($data['prroNumber'] ?? '');
+        $taxAuthority = str_ends_with((string) parse_url($link, PHP_URL_HOST), 'tax.gov.ua');
+
+        return [new FiscalReceipt(
+            id: $number !== '' ? $number : $orderReference,
+            type: ($data['transactionStatus'] ?? null) === 'Approved' ? FiscalReceipt::TYPE_SALE : null,
+            done: true,
+            url: $taxAuthority ? $link : null,
+            source: 'wayforpay',
+            raw: array_intersect_key($data, array_flip(['orderReference', 'transactionStatus', 'amount', 'currency', 'refundAmount', 'prroLink', 'prroNumber'])),
+            number: $number !== '' ? $number : null,
+            receiptUrl: $taxAuthority ? null : $link,
+        )];
     }
 
     /**

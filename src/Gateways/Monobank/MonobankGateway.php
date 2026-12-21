@@ -352,14 +352,22 @@ class MonobankGateway extends AbstractGateway implements RefundsPayments, VoidsP
             ->json('checks') ?? [];
 
         return array_values(array_map(
-            static fn (array $check) => new FiscalReceipt(
-                id: (string) ($check['id'] ?? ''),
-                type: ($check['type'] ?? null) === 'return' ? FiscalReceipt::TYPE_RETURN : FiscalReceipt::TYPE_SALE,
-                done: ($check['status'] ?? null) === 'done',
-                url: ($check['taxUrl'] ?? null) ?: null,
-                source: $check['fiscalizationSource'] ?? null,
-                raw: array_diff_key($check, ['file' => true]),
-            ),
+            static function (array $check) {
+                $id = (string) ($check['id'] ?? '');
+                // For Checkbox the check id is Checkbox's own receipt id — live-verified, both links open at once
+                $checkbox = ($check['fiscalizationSource'] ?? null) === 'checkbox' && $id !== '';
+
+                return new FiscalReceipt(
+                    id: $id,
+                    type: ($check['type'] ?? null) === 'return' ? FiscalReceipt::TYPE_RETURN : FiscalReceipt::TYPE_SALE,
+                    done: ($check['status'] ?? null) === 'done',
+                    url: ($check['taxUrl'] ?? null) ?: null,
+                    source: $check['fiscalizationSource'] ?? null,
+                    raw: array_diff_key($check, ['file' => true]),
+                    receiptUrl: $checkbox ? 'https://check.checkbox.ua/' . rawurlencode($id) : null,
+                    pdfUrl: $checkbox ? 'https://check.checkbox.ua/api/v1/receipts/' . rawurlencode($id) . '/pdf' : null,
+                );
+            },
             array_filter($checks, 'is_array'),
         ));
     }

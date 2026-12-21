@@ -114,7 +114,7 @@ $this->app->bind(RenewalChargeOptionsContract::class, fn () => new class impleme
 
 ## Getting the receipt back
 
-The basket above goes to the gateway; the receipt its PRRO registers comes back over a gateway implementing `Contracts\ProvidesFiscalReceipts` — currently Monobank (`GET /api/merchant/invoice/fiscal-checks`, Checkbox or Monobank's own register). The paid webhook doesn't carry it, so ask for it after `PaymentSucceeded`:
+The basket above goes to the gateway; the receipt its PRRO registers comes back over a gateway implementing `Contracts\ProvidesFiscalReceipts` — Monobank, WayForPay and Hutko. The paid webhook doesn't carry it, so ask for it after `PaymentSucceeded`:
 
 ```php
 use Fomvasss\Billing\DTO\FiscalReceipt;
@@ -126,8 +126,19 @@ $receipt = collect(Billing::fiscalReceipts($payment))
 $receipt?->url; // https://cabinet.tax.gov.ua/cashregs/check?... — give it to the customer
 ```
 
+What a receipt carries depends on the gateway:
+
+| | `url` (tax authority) | `receiptUrl` (provider's page) | `pdfUrl` | `number` | `type` |
+|---|---|---|---|---|---|
+| Monobank | `taxUrl` | Checkbox: `check.checkbox.ua/{id}` | Checkbox: `…/api/v1/receipts/{id}/pdf` | — | sale / return |
+| WayForPay | `prroLink`, if it points there | `prroLink` otherwise | — | `prroNumber` | sale; `null` once the order is refunded |
+| Hutko | — | — | presigned S3, `expiresAt` set | `ORDERTAXNUM` | sale / return |
+
+- `url` on the tax authority's site opens 3–30 seconds after the payment, not at once; Checkbox's `receiptUrl` and `pdfUrl` open right away — prefer them when set: `$receipt->receiptUrl ?? $receipt->url`.
+- With `expiresAt` set, don't store the link: store the payment (or `id`) and call `fiscalReceipts()` again when the customer asks for the PDF.
+- `type` is `null` when the gateway doesn't say. WayForPay keeps one receipt per order and doesn't tell a return receipt from the sale's, so after a refund its single receipt comes back untyped.
 - For a refund row the list is the receipts of the charge it refunds; the refund's own is a `TYPE_RETURN`.
-- An empty list or a receipt not `done` yet — the register hasn't caught up: ask again later (a queued job with a backoff). On Monobank the receipt was there within the same second as the payment, but a busy register may lag.
+- An empty list or a receipt not `done` yet — the register hasn't caught up, or the merchant has no PRRO: ask again later (a queued job with a backoff, a few attempts). On Monobank the receipt was there within the same second as the payment, but a busy register may lag.
 - A transport error throws — retry the same way.
 - `Billing::providesFiscalReceipts($payment->gateway)` tells whether asking makes sense at all.
 

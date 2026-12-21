@@ -1,14 +1,14 @@
 # Gateways overview
 
-| Gateway | Name | Checkout | Refunds | Status polling | Saved cards | Provider subscriptions | Webhook setup |
-|---|---|---|---|---|---|---|---|
-| [Monobank Acquiring](gateways/monobank.md) | `monobank` | Hosted page (`url`) | ✓ | ✓ | ✓ | — | none |
-| [LiqPay](gateways/liqpay.md) | `liqpay` | Signed form → package page | ✓ | ✓ | ✓ | — | none |
-| [WayForPay](gateways/wayforpay.md) | `wayforpay` | Hosted page (`url`) | — | ✓ | ✓ (always) | — | none |
-| [Hutko](gateways/hutko.md) | `hutko` | Hosted page (`url`) | ✓ | ✓ | ✓ | — | none |
-| [Stripe](gateways/stripe.md) | `stripe` | Hosted Checkout (`url`) | ✓ | ✓ | ✓ | ✓ | register once |
-| [Paddle](gateways/paddle.md) | `paddle` | Paddle.js on your page | ✓ (with approval) | ✓ | — | ✓ | register once + dashboard |
-| [Fake](gateways/fake.md) | `fake` | Local two-button page | — | — | — | — | none, `local`/`testing` only |
+| Gateway | Name | Checkout | Refunds | Status polling | Saved cards | Provider subscriptions | Webhook setup | Fiscal receipts |
+|---|---|---|---|---|---|---|---|---|
+| [Monobank Acquiring](gateways/monobank.md) | `monobank` | Hosted page (`url`) | ✓ | ✓ | ✓ | — | none | ✓ |
+| [LiqPay](gateways/liqpay.md) | `liqpay` | Signed form → package page | ✓ | ✓ | ✓ | — | none | — |
+| [WayForPay](gateways/wayforpay.md) | `wayforpay` | Hosted page (`url`) | — | ✓ | ✓ (always) | — | none | ✓ |
+| [Hutko](gateways/hutko.md) | `hutko` | Hosted page (`url`) | ✓ | ✓ | ✓ | — | none | ✓ |
+| [Stripe](gateways/stripe.md) | `stripe` | Hosted Checkout (`url`) | ✓ | ✓ | ✓ | ✓ | register once | — |
+| [Paddle](gateways/paddle.md) | `paddle` | Paddle.js on your page | ✓ (with approval) | ✓ | — | ✓ | register once + dashboard | — |
+| [Fake](gateways/fake.md) | `fake` | Local two-button page | — | — | — | — | none, `local`/`testing` only | — |
 
 All of them implement the health check.
 

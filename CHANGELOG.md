@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.24.0] - 2026-12-21
+
+### Added
+- Fiscal receipts from WayForPay (`CHECK_STATUS` v2 `prroLink` / `prroNumber`) and Hutko (`get_kkt_logs`, PDF from `kkt/ereceipt/check`). Checked live only on the test merchants, without a PRRO
+- `FiscalReceipt::$number`, `$receiptUrl`, `$pdfUrl`, `$expiresAt`. Monobank fills `receiptUrl` and `pdfUrl` with the Checkbox receipt (`check.checkbox.ua`) when Checkbox is the register — they open at once, unlike `taxUrl`
+
+### Changed
+- `FiscalReceipt::$type` is nullable: `null` when the gateway doesn't tell (WayForPay after a refund)
+
 ## [0.23.0] - 2026-12-21
 
 ### Added

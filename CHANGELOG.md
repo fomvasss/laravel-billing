@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.23.0] - 2026-12-21
+
+### Added
+- `Contracts\ProvidesFiscalReceipts`, `DTO\FiscalReceipt`, `Billing::fiscalReceipts()` and `Billing::providesFiscalReceipts()` — the fiscal receipts the gateway's PRRO registered for a payment (sale, return), with the tax authority link. Monobank: `GET /api/merchant/invoice/fiscal-checks`
+- `invoices.auto_except_gateways` — gateways whose payments get no automatic invoice or receipt
+
 ## [0.22.0] - 2026-12-20
 
 ### Added

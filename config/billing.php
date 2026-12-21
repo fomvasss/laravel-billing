@@ -310,6 +310,8 @@ return [
         'enabled' => env('BILLING_INVOICES_ENABLED', false),
         'auto_receipt' => env('BILLING_INVOICES_AUTO_RECEIPT', false),
         'auto_invoice' => env('BILLING_INVOICES_AUTO_INVOICE', false),
+        // gateways whose payments get neither automatically — their fiscal receipt is the document
+        'auto_except_gateways' => [],
         'seller' => [
             'name' => env('BILLING_SELLER_NAME'),
             'tax_id' => env('BILLING_SELLER_TAX_ID'),

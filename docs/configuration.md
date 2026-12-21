@@ -70,6 +70,7 @@ Opt-in, see [Invoices and receipts](usage/invoices.md).
 | `invoices.enabled` | `BILLING_INVOICES_ENABLED` | `false` | Registers the settle-on-payment listener and the PDF/preview routes. Needs the `billing-migrations-invoices` tables |
 | `invoices.auto_receipt` | `BILLING_INVOICES_AUTO_RECEIPT` | `false` | Issue a receipt on every `PaymentSucceeded` |
 | `invoices.auto_invoice` | `BILLING_INVOICES_AUTO_INVOICE` | `false` | Give a payment paid without an invoice one, issued already paid |
+| `invoices.auto_except_gateways` | — | `[]` | Gateways whose payments get no automatic invoice or receipt (their fiscal receipt is the document) |
 | `invoices.seller.name` | `BILLING_SELLER_NAME` | `null` | Seller's name. Nothing is issued automatically while it is empty |
 | `invoices.seller.tax_id` | `BILLING_SELLER_TAX_ID` | `null` | ЄДРПОУ / ІПН, Steuernummer, NIP — whatever identifies the seller for tax |
 | `invoices.seller.vat_id` | `BILLING_SELLER_VAT_ID` | `null` | VAT registration, VAT payers only |

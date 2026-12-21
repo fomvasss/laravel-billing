@@ -443,6 +443,28 @@ class BillingManager
         return $driver->healthCheck();
     }
 
+    /** The gateway can hand back fiscal receipts (implements ProvidesFiscalReceipts). */
+    public function providesFiscalReceipts(?string $gateway): bool
+    {
+        return $gateway !== null && in_array($gateway, $this->gatewaysImplementing(\Fomvasss\Billing\Contracts\ProvidesFiscalReceipts::class), true);
+    }
+
+    /**
+     * The payment's fiscal receipts from its gateway — an empty list for a gateway without
+     * ProvidesFiscalReceipts or a payment without a gateway invoice. A transport error throws:
+     * the caller decides whether to retry.
+     *
+     * @return list<\Fomvasss\Billing\DTO\FiscalReceipt>
+     */
+    public function fiscalReceipts(Payment $payment): array
+    {
+        if (! $this->providesFiscalReceipts($payment->gateway)) {
+            return [];
+        }
+
+        return $this->driver($payment->gateway, $payment->billable?->tenantId())->fiscalReceipts($payment);
+    }
+
     /**
      * The orchestration half of RefundsPayments — drivers only make the API call; this creates the
      * child Payment row (type=refund, parent_payment_id) and dispatches PaymentRefunded, so

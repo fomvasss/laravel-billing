@@ -19,6 +19,10 @@ use Fomvasss\Billing\Models\Payment;
  * issued already paid — and with `auto_receipt` gets its receipt. Every step is idempotent: a
  * re-delivered PaymentSucceeded changes nothing.
  *
+ * Nor for a gateway in `auto_except_gateways` — one whose fiscal receipt is the customer's
+ * document (a card payment fiscalized by the gateway's PRRO), so an invoice of ours would only
+ * duplicate it and use up a number.
+ *
  * Nothing is issued automatically while the seller has no name — a document without a seller is
  * worth nothing, and one issued now would keep the empty seller for good (it's a snapshot).
  *
@@ -47,7 +51,7 @@ class SettleInvoiceOnPayment
             InvoicePaid::dispatch($invoice);
         }
 
-        if (! $this->hasSeller($payment)) {
+        if (! $this->hasSeller($payment) || in_array($payment->gateway, (array) config('billing.invoices.auto_except_gateways', []), true)) {
             return;
         }
 

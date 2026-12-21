@@ -51,6 +51,8 @@ On `PaymentSucceeded` (when `invoices.enabled`):
 - `auto_invoice` (`BILLING_INVOICES_AUTO_INVOICE`) — a payment paid without an invoice (a checkout, a renewal) gets one, issued already paid and naming the period just paid for;
 - `auto_receipt` (`BILLING_INVOICES_AUTO_RECEIPT`) — the receipt is issued.
 
+`auto_except_gateways` (array, default `[]`) lists gateways whose payments get neither automatically — a card payment fiscalized by the gateway's PRRO already has its document, the [fiscal receipt](fiscal-receipts.md#getting-the-receipt-back), and an invoice of yours would duplicate it and use up a number. Issuing one by hand still works.
+
 Nothing is issued automatically while the seller's name is empty — a document is a snapshot and would keep the empty seller forever. A payment recorded as paid by hand fires no event: call `issueReceipt()` yourself.
 
 ## A document is a snapshot

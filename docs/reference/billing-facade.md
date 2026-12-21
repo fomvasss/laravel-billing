@@ -26,6 +26,8 @@
 | `supportedCurrencies(string $gateway)` | `array` | Config override or the driver's list |
 | `gatewaysImplementing(string $contract)` | `list<string>` | Names whose driver implements a contract |
 | `health(string $gateway, ?string $tenantId = null)` | `GatewayHealth` | Live probe; `NotSupportedException` without `ChecksGatewayHealth` |
+| `providesFiscalReceipts(?string $gateway)` | `bool` | The driver implements `ProvidesFiscalReceipts` |
+| `fiscalReceipts(Payment $payment)` | `list<FiscalReceipt>` | The payment's fiscal receipts from its gateway, see [Fiscal receipt items](../usage/fiscal-receipts.md#getting-the-receipt-back); `[]` without the contract |
 | `signatureValidatorFor(string $name)`, `responderFor(string $name)` | `string` | Registered class names (used by the webhook controller) |
 
 ## Invoices

@@ -328,6 +328,25 @@ class InvoiceTest extends TestCase
         $this->assertSame($invoice->number, Billing::invoiceDocument($receipt)->invoiceNumber);
     }
 
+    public function test_a_gateway_in_auto_except_gateways_gets_no_automatic_documents(): void
+    {
+        config(['billing.invoices.auto_receipt' => true, 'billing.invoices.auto_invoice' => true, 'billing.invoices.auto_except_gateways' => ['monobank']]);
+        $payment = $this->payment();
+
+        $payment->transitionTo(PaymentStatus::Paid);
+        PaymentSucceeded::dispatch($payment);
+
+        $this->assertSame(0, Invoice::query()->where('payment_id', $payment->id)->count());
+
+        $issued = $this->payment();
+        $invoice = Billing::issueInvoice($issued);
+        $issued->transitionTo(PaymentStatus::Paid);
+        PaymentSucceeded::dispatch($issued);
+
+        $this->assertSame(InvoiceStatus::Paid, $invoice->fresh()->status, 'an invoice already out is still settled');
+        $this->assertSame(0, Invoice::query()->where('type', InvoiceType::Receipt)->count());
+    }
+
     public function test_nothing_is_issued_automatically_while_the_seller_has_no_name(): void
     {
         config(['billing.invoices.auto_receipt' => true, 'billing.invoices.auto_invoice' => true, 'billing.invoices.seller.name' => '']);

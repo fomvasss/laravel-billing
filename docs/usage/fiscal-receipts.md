@@ -111,3 +111,24 @@ $this->app->bind(RenewalChargeOptionsContract::class, fn () => new class impleme
 
 > [!WARNING]
 > A resolver that throws — or returns a basket that doesn't add up to `$payment->amount` — fails that renewal: the payment is written off as `failed` and the subscription enters dunning. Keep it to reading what is already on the models, with no outbound calls.
+
+## Getting the receipt back
+
+The basket above goes to the gateway; the receipt its PRRO registers comes back over a gateway implementing `Contracts\ProvidesFiscalReceipts` — currently Monobank (`GET /api/merchant/invoice/fiscal-checks`, Checkbox or Monobank's own register). The paid webhook doesn't carry it, so ask for it after `PaymentSucceeded`:
+
+```php
+use Fomvasss\Billing\DTO\FiscalReceipt;
+use Fomvasss\Billing\Facades\Billing;
+
+$receipt = collect(Billing::fiscalReceipts($payment))
+    ->first(fn (FiscalReceipt $r) => $r->type === FiscalReceipt::TYPE_SALE && $r->done);
+
+$receipt?->url; // https://cabinet.tax.gov.ua/cashregs/check?... — give it to the customer
+```
+
+- For a refund row the list is the receipts of the charge it refunds; the refund's own is a `TYPE_RETURN`.
+- An empty list or a receipt not `done` yet — the register hasn't caught up: ask again later (a queued job with a backoff). On Monobank the receipt was there within the same second as the payment, but a busy register may lag.
+- A transport error throws — retry the same way.
+- `Billing::providesFiscalReceipts($payment->gateway)` tells whether asking makes sense at all.
+
+The package doesn't store receipts: keep the URL where your app needs it (`$payment->meta`, say). When the receipt is the customer's document, `invoices.auto_except_gateways` stops [automatic invoices and receipts](invoices.md#automatic-documents) for that gateway.

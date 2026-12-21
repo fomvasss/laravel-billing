@@ -36,6 +36,7 @@ Bind in a service provider's `register()`; the defaults are in `Fomvasss\Billing
 | `VoidsPayments` | `void(Payment): void` | `voids` |
 | `ChecksPaymentStatus` | `checkStatus(Payment): WebhookResult` | used by reconciliation |
 | `ChecksGatewayHealth` | `healthCheck(): GatewayHealth` | `health` |
+| `ProvidesFiscalReceipts` | `fiscalReceipts(Payment): list<FiscalReceipt>` | `Billing::providesFiscalReceipts()` |
 | `TokenizesPaymentMethod` | `createCustomer(Model&Billable): string`, `attachPaymentMethod(Model&Billable, array $token): PaymentMethod`, `chargePaymentMethod(Payment, PaymentMethod, ChargeOptions): PaymentResult`, `detachPaymentMethod(PaymentMethod): void` | `tokenization` |
 | `StartsProviderSubscriptions` | `startSubscription(Payment, ChargeOptions): PaymentResult` | `subscriptions` |
 | `ManagesProviderSubscriptions` | `cancel(Subscription, bool $atPeriodEnd)`, `pause(Subscription, ?DateTimeInterface $until)`, `resume(Subscription)`, `swapPrice(Subscription, Price)` — each returns `SubscriptionSnapshot` | `subscriptions` |

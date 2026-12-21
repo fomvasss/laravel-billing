@@ -46,6 +46,10 @@ What a template gets as `$document` — see [Invoices → Customizing the templa
 
 `ok` (bool), `message` (`?string`), `latencyMs` (`?float`); `GatewayHealth::up()`, `::down()`.
 
+### FiscalReceipt
+
+`id`, `type` (`FiscalReceipt::TYPE_SALE` / `TYPE_RETURN`), `done` (bool — registered with the tax authority), `url` (`?string`, the receipt on the tax authority's site), `source` (`?string`, the register), `raw` (the gateway's entry). Returned by `Billing::fiscalReceipts()`.
+
 ### ResolvedAmount
 
 `money` (`Money`, per unit), `convertedFromCurrency`, `convertedFromAmount` (per unit), `exchangeRate`, `exchangeRateAt` — set only when a converter was used.

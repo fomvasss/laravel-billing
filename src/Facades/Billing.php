@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Facade;
  * @method static array gateways()
  * @method static array supportedCurrencies(string $gateway)
  * @method static \Fomvasss\Billing\DTO\GatewayHealth health(string $gateway, ?string $tenantId = null)
+ * @method static bool providesFiscalReceipts(?string $gateway)
+ * @method static list<\Fomvasss\Billing\DTO\FiscalReceipt> fiscalReceipts(\Fomvasss\Billing\Models\Payment $payment)
  * @method static array|null gateway(string $name)
  * @method static \Fomvasss\Billing\DTO\PaymentResult charge(\Fomvasss\Billing\Models\Payment $payment, \Fomvasss\Billing\DTO\ChargeOptions $options = new \Fomvasss\Billing\DTO\ChargeOptions())
  * @method static \Fomvasss\Billing\DTO\PaymentResult startSubscription(\Fomvasss\Billing\Models\Payment $payment, \Fomvasss\Billing\DTO\ChargeOptions $options = new \Fomvasss\Billing\DTO\ChargeOptions())

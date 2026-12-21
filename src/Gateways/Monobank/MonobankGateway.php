@@ -6,10 +6,12 @@ namespace Fomvasss\Billing\Gateways\Monobank;
 
 use Fomvasss\Billing\Contracts\Billable;
 use Fomvasss\Billing\Contracts\ChecksPaymentStatus;
+use Fomvasss\Billing\Contracts\ProvidesFiscalReceipts;
 use Fomvasss\Billing\Contracts\RefundsPayments;
 use Fomvasss\Billing\Contracts\TokenizesPaymentMethod;
 use Fomvasss\Billing\Contracts\VoidsPayments;
 use Fomvasss\Billing\DTO\ChargeOptions;
+use Fomvasss\Billing\DTO\FiscalReceipt;
 use Fomvasss\Billing\DTO\PaymentResult;
 use Fomvasss\Billing\DTO\WebhookResult;
 use Fomvasss\Billing\Enums\PaymentStatus;
@@ -39,7 +41,7 @@ use Fomvasss\Billing\Webhooks\BillingWebhookCall;
  * against `support`'s production `MonobankPaymentService` (`wallet/payment` + `initiationKind:
  * merchant`, the same MIT — merchant-initiated-transaction — pattern used here).
  */
-class MonobankGateway extends AbstractGateway implements RefundsPayments, VoidsPayments, ChecksPaymentStatus, TokenizesPaymentMethod, \Fomvasss\Billing\Contracts\ChecksGatewayHealth
+class MonobankGateway extends AbstractGateway implements RefundsPayments, VoidsPayments, ChecksPaymentStatus, TokenizesPaymentMethod, ProvidesFiscalReceipts, \Fomvasss\Billing\Contracts\ChecksGatewayHealth
 {
     protected const BASE_URL = 'https://api.monobank.ua';
 
@@ -328,6 +330,38 @@ class MonobankGateway extends AbstractGateway implements RefundsPayments, VoidsP
             externalId: $data['invoiceId'],
             raw: $data,
         );
+    }
+
+    /**
+     * GET /api/merchant/invoice/fiscal-checks — the receipts the merchant's PRRO (Checkbox or
+     * Monobank's own) registered for the invoice; a refund lands on the same invoice as a `return`
+     * receipt. Live-verified: the receipt is there within the same second as the payment, `taxUrl`
+     * opens it on cabinet.tax.gov.ua. The base64 PDF (`file`, ~150 KB) is dropped from `raw`.
+     */
+    public function fiscalReceipts(Payment $payment): array
+    {
+        $invoiceId = $payment->isRefund() ? $payment->parentPayment?->external_id : $payment->external_id;
+
+        if ($invoiceId === null) {
+            return [];
+        }
+
+        $checks = $this->http()
+            ->get('/api/merchant/invoice/fiscal-checks', ['invoiceId' => $invoiceId])
+            ->throw()
+            ->json('checks') ?? [];
+
+        return array_values(array_map(
+            static fn (array $check) => new FiscalReceipt(
+                id: (string) ($check['id'] ?? ''),
+                type: ($check['type'] ?? null) === 'return' ? FiscalReceipt::TYPE_RETURN : FiscalReceipt::TYPE_SALE,
+                done: ($check['status'] ?? null) === 'done',
+                url: ($check['taxUrl'] ?? null) ?: null,
+                source: $check['fiscalizationSource'] ?? null,
+                raw: array_diff_key($check, ['file' => true]),
+            ),
+            array_filter($checks, 'is_array'),
+        ));
     }
 
     /** GET /api/merchant/details — validates the X-Token, returns the merchant identity (live-verified: 403 FORBIDDEN on a bad token). */

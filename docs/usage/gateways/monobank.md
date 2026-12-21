@@ -56,3 +56,7 @@ Status polling (`GET /invoice/status`) also maps `expired` → `canceled`.
 ## Health
 
 `GET /api/merchant/details` — returns the merchant name.
+
+## Fiscal receipts
+
+With a PRRO linked to the merchant (Checkbox or Monobank's own), `Billing::fiscalReceipts($payment)` calls `GET /api/merchant/invoice/fiscal-checks`: a `sale` receipt per payment and a `return` per refund, on the same invoice; `url` is the receipt's `taxUrl` on cabinet.tax.gov.ua. Off-session charges are fiscalized too. The base64 PDF Monobank returns (`file`) is not kept in `raw`. See [Getting the receipt back](../fiscal-receipts.md#getting-the-receipt-back).
